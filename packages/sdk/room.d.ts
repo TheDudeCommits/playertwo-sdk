@@ -1,0 +1,166 @@
+/**
+ * Types for a room's own server script: room.js at the root of a build pushed to Player Two, run on Player Two's
+ * servers, one copy for each room (on localhost, the SDK's stand-in runs it in the first tab). It is an ES module that
+ * exports the hooks it needs; in a room with a room.js only the script writes the shared state.
+ *
+ * Plain JavaScript, no build step (room.js is pushed as it is):
+ *
+ *   // @ts-check
+ *   /** @param {import("playertwo-sdk/room").Room} room @param {import("playertwo-sdk/room").Player} player *\/
+ *   export function onJoin(room, player) { room.state.set("hello", player.handle); }
+ *
+ * Or bundled into one file (TypeScript, say), with every hook typed at once:
+ *
+ *   import { defineRoom } from "playertwo-sdk/room";
+ *   export const { tickRate, onCreate, onJoin, onLeave, onMessage, onSync, onTick } = defineRoom<{ coins: number }>({
+ *     tickRate: 20,
+ *     onCreate(room) { room.data.coins = 8; },
+ *     onSync(room, player, values) { return Math.abs(values["position.x"]) < 18 ? values : false; },
+ *   });
+ */
+/* (the same as index.d.ts's, kept here so a server script doesn't take in the browser's global PlayerTwo) */
+/** Anything that goes through JSON: what messages and the room's state carry. */
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+/** A sync's values: each field's number, by its path ("position.x"). */
+export type SyncValues = Record<string, number>;
+
+/** Someone in the room, as room.js sees them. */
+export interface Player {
+  id: string;
+  handle: string;
+  name: string;
+  level: number;
+  /** What the game kept of them with room.save (in any of its rooms, any time before), or null. */
+  saved: Json | null;
+  /** Their rating in this room's mode (room.result moves it; 1v1 and 3v3 apart; a new mode starts from their game
+      rating, or 1500). */
+  rating?: number;
+  /** Their team, 1 to room.teams, in a room with teams. */
+  team?: number;
+  /** Their way to the room and back, in ms, as the room measures it every 2 s (each round trip moving it a quarter of
+      the way; from an older page, what it says of itself every 10 s); null until known, within a second of joining. */
+  ping: number | null;
+  /** How much their round trip varies, in ms (null until known). */
+  jitter: number | null;
+}
+
+/** What room.js is handed: the room it runs for. `D` is what you keep in room.data. */
+/** A physics body room.objects.set takes as it is: Rapier's (translation() and rotation()), or one with a position and
+    a quaternion. */
+export type PhysicsBody =
+  | { translation(): { x: number; y: number; z?: number }; rotation(): { x: number; y: number; z: number; w: number } | number }
+  | { position: { x: number; y: number; z?: number }; quaternion: { x: number; y: number; z: number; w: number } };
+
+export interface Room<D extends object = Record<string, any>> {
+  /** The room's id, as its pages have it (room.id). Your build's rooms that run on one machine share your module's
+      own variables: keep what is one room's in room.data, or by this. */
+  readonly id: string;
+  /** Who is here. */
+  readonly players: readonly Player[];
+  /** One of them, or null. */
+  player(id: string): Player | null;
+  /** A message to every page in the room, or to `to` (an id, or a list). Pages hear it with room.on("message:<type>"). */
+  send(type: string, data?: Json, options?: { to?: string | string[] }): void;
+  /** The shared state every page reads (room.get, "state"); only room.js writes it. null takes a key away. */
+  readonly state: {
+    get<T = any>(key: string): T | undefined;
+    set(key: string, value: Json | undefined): void;
+  };
+  /** Take a player out of the room. */
+  kick(id: string, why?: string): void;
+  /** Where a player (or an object, by its key) was at the room's time `at` (from the last second), by field name: with
+      the time a shot was seen at (the page's sync.seen(id) or objects.seen(key)), judge the hit as the shooter saw it.
+      null: nothing of it. */
+  past(id: string, at?: number): SyncValues | number[] | null;
+  /** Put a player somewhere yourself (knocked back, pulled, teleported), by field name (or a list): as of their last
+      move the room took, so their page plays its moves since on top (they feel the push, not a jump back) and everyone
+      else sees them there at once. False before their first move. */
+  correct(id: string, values: SyncValues | number[]): boolean;
+  /** In an input-run room: the player's state after this step (onTick), sent to their page about 30 times a second
+      with the number of their last input it ran; their page runs its inputs again from it when it had them elsewhere. */
+  confirm(id: string, state: Json): void;
+  /** A match's outcome, best first (each place an id, or a list of those level), or ids by score: every player's rating
+      moves by it (Elo, every two compared), as player.rating, and players are matched by it ({ skill: true }). */
+  result(places: (string | string[])[] | Record<string, number>): void;
+  /** Closed to matching while a match is under way (false: a seat by the room's id is refused too, not-open), and open
+      again so its empty places are filled (true). */
+  open(on?: boolean): void;
+  /** How many teams the room has (1: none). */
+  readonly teams: number;
+  /** Move a player to a team (1 to room.teams): every page hears "team". False when there is no such player or team. */
+  team(id: string, team: number): boolean;
+  /** A trusted score for a player on one of the game's leaderboards (kept if it is their best), as the game's own server
+      sends it: the way onto a board only its server may send to. Errors show in the studio. */
+  score(id: string, board: string, value: number): void;
+  /** One of the game's trophies for a player, as its own server gives it (server-only ones too). */
+  trophy(id: string, key: string): void;
+  /** Keep the room as a replay from now (true), until record(false) or the room closes (up to 30 minutes). */
+  record(on?: boolean): void;
+  /** What your code moves (enemies, projectiles, a platform), drawn smoothly on every page (room.objects() there):
+      up to 1000 a room, their values numbers by name (up to 32 names). In a big room each page gets those near it
+      every tick and the rest once a second. They live with your code: set them again in onStart after a restart. */
+  readonly objects: {
+    /** Make it, or move it: the values given change, the others stay. A physics body as it is (Rapier's, or anything
+        with a position and a quaternion: cannon-es, three.js) sets x, y, z and qx, qy, qz, qw (Rapier 2D: x, y and
+        angle). Set again unchanged (a body asleep), it is sent once more, then not until it moves. */
+    set(key: string, values: Record<string, number> | PhysicsBody): void;
+    get(key: string): Record<string, number> | undefined;
+    delete(key: string): void;
+    keys(): string[];
+  };
+  /** Close the room: every page hears "close" with `why`. */
+  close(why?: string): void;
+  /** Open the room again between its players when they are far apart (where your code decides hits, the one nearest
+      the room has the edge): in the region nearest the furthest of them, every page moved there by itself
+      ("reconnecting", "reconnected", "moved"). Your code starts again there as after a restart, with room.data and the
+      shared state (onCreate doesn't run again; what lives only in your module's own variables doesn't come along).
+      Players near each other stay where they are; once a minute at most. Call it as a match starts, say. */
+  between(): void;
+  /** Yours to keep things in, for as long as the room is open (a world's: for good). */
+  data: D;
+  /** The room's own key-value store, read and written at once, for what doesn't fit in data (a world's map, its
+      chests); a world's is kept for good, through every new build. Values are anything JSON. */
+  readonly store: {
+    get<T = any>(key: string): T | undefined;
+    set(key: string, value: Json | undefined): void;
+    delete(key: string): void;
+    /** Its keys starting with `prefix`, in order (up to `limit`, 1000). */
+    keys(prefix?: string, limit?: number): string[];
+  };
+  /** Keep what the game knows of a player on Player Two's servers, for good (up to 64 KB): their player.saved in any
+      of the game's rooms and worlds from then on. null forgets it. */
+  save(id: string, data: Json | null): void;
+  /** The room's clock (ms), the same as the pages' room.now(). */
+  now(): number;
+  /** To the room's log, in your studio. */
+  log(...args: unknown[]): void;
+}
+
+/** Every hook room.js may export. */
+export interface RoomScript<D extends object = Record<string, any>> {
+  /** onTick calls a second, 1 to 60. */
+  tickRate?: number;
+  /** How far every player sees others move every tick (further: once a second), in the units of the fields room.sync
+      names x and z (or y): for big rooms, an area of a world. Over any page's own `near`. */
+  near?: number;
+  /** The room opened. */
+  onCreate?(room: Room<D>): void;
+  /** The code started: after onCreate the first time, and again after a new version, a restart or room.between()
+      (what lives only in your module's variables, and room.objects, start empty: set them again from room.data). */
+  onStart?(room: Room<D>): void;
+  onJoin?(room: Room<D>, player: Player): void;
+  /** why: "left", "dropped", "kicked", ... */
+  onLeave?(room: Room<D>, player: Player, why: string): void;
+  /** What a page sent with room.send(type, data). */
+  onMessage?(room: Room<D>, player: Player, type: string, data: Json): void;
+  /** A player's movement (room.sync), before anyone else gets it: the values to pass on (changed or not), or false to
+      drop them. A dropped or changed move is put right on the player's own page by itself (room.sync's "fix"). */
+  onSync?(room: Room<D>, player: Player, values: SyncValues): SyncValues | false;
+  /** tickRate times a second; dt in seconds. */
+  /** `inputs`: in an input-run room (its pages send room.inputs), each player's input for this step, by id (none when
+      theirs didn't come in time); dt is then always 1 / tickRate, the steps kept to real time. */
+  onTick?(room: Room<D>, dt: number, inputs: Record<string, any>): void;
+}
+
+/** Types every hook at once: answers `script` as it is. */
+export function defineRoom<D extends object = Record<string, any>>(script: RoomScript<D>): RoomScript<D>;

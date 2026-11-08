@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dots</title>
+  <script src="https://playertwo.lol/sdk/v1.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #10131c; color: #f2efe8; font: 14px/1.4 system-ui, sans-serif; }
+    canvas { display: block; margin: 16px auto; background: #1a2030; border-radius: 12px; max-width: calc(100% - 32px); }
+    p { text-align: center; opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <canvas width="800" height="600"></canvas>
+  <p id="status">Starting...</p>
+  <p>Arrow keys to move, Space to wave. Open this page in two tabs (side by side): each is a player.</p>
+
+  <script>
+    const W = 800, H = 600, SPEED = 240;        // the same numbers as room.js
+    const ctx = document.querySelector("canvas").getContext("2d");
+    const say = (s) => { document.getElementById("status").textContent = s; };
+
+    const me = { x: W / 2, y: H / 2 };         // what room.sync sends: fields "x" and "y"
+    const others = new Map();                   // id: { x, y }, moved by sync.step()
+    const waves = new Map();                    // id: when they waved
+    const keys = new Set();
+    let room = null, sync = null;
+
+    addEventListener("keydown", (e) => {
+      keys.add(e.key);
+      if (e.key === " " && room) room.send("wave");   // a scripted room: room.js hears it (onMessage)
+    });
+    addEventListener("keyup", (e) => keys.delete(e.key));
+
+    async function start() {
+      const p2 = await PlayerTwo.init();
+      room = await p2.rooms.join({ mode: "dots", size: 8 });   // the fullest open room, or a new one
+      say(`In room ${room.id} as ${p2.player ? p2.player.handle : "a guest"}${room.scripted ? " (room.js running)" : ""}`);
+
+      sync = room.sync(me, { fields: ["x", "y"], rate: 20 });
+      sync.on("join", (id) => { const o = { x: 0, y: 0 }; others.set(id, o); sync.bind(id, o); });
+      sync.on("leave", (id) => others.delete(id));
+      // room.js refused or changed a move: the SDK puts `me` right by itself; nothing to do here
+
+      room.on("message:waved", ({ id }) => waves.set(id, performance.now()));
+      room.on("state", (key, value) => { if (key === "online") say(`${value} in the room`); });
+      room.on("reconnecting", () => say("Connection dropped: getting the seat back..."));
+      room.on("close", (why) => { sync = null; say(`Out of the room (${why}). Reload to play again.`); });
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const dx = Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"));
+      const dy = Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"));
+      me.x = Math.max(0, Math.min(W, me.x + dx * SPEED * dt));
+      me.y = Math.max(0, Math.min(H, me.y + dy * SPEED * dt));
+      if (sync) sync.step();                   // sends ours, and moves everyone else's
+
+      ctx.clearRect(0, 0, W, H);
+      for (const [id, o] of others) dot(o, "#7cc2ff", id);
+      if (room) dot(me, "#ffc83d", room.me);
+      requestAnimationFrame(frame);
+    }
+
+    function dot(o, colour, id) {
+      const waved = performance.now() - (waves.get(id) ?? -1e9) < 600;
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, waved ? 18 : 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    requestAnimationFrame(frame);
+    start().catch((e) => say(`No room (${e.code}): rooms need Player Two, or localhost`));
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "starter": "threejs",
+  "name": "Press Start (Three.js)",
+  "about": "A small multiplayer game: capsules in an arena, coins from room.js, a scoreboard, room.sync for movement.",
+  "files": [
+    {
+      "path": "index.html",
+      "size": 4653,
+      "sha256": "d6c5b8505dc26d586e2288e5de9a8df51fcebfdd02e777bb356867d638c59bf1"
+    },
+    {
+      "path": "src/main.js",
+      "size": 22756,
+      "sha256": "e99ce771672a34417789f2a800250b22127bbf1cbfb171abf1f7f9b1d5c963f7"
+    },
+    {
+      "path": "room.js",
+      "size": 5784,
+      "sha256": "195ddf836586404d12ad44e5f35935e9110f08e5341346e8233c2c1af585d879"
+    },
+    {
+      "path": "package.json",
+      "size": 257,
+      "sha256": "56c1ea37e52b0dd1c25073974c48e4900cdf7130a95e14633df7174a7834b436"
+    },
+    {
+      "path": "vite.config.js",
+      "size": 713,
+      "sha256": "3336c07d3b96c2269d3f4cd4f0b2ac96c5fa8a91bcc9c7f555ebd129e03b3274"
+    },
+    {
+      "path": "README.md",
+      "size": 5357,
+      "sha256": "3004fb4a3ae68a4d4d426ee902c376b974c01332211d46455a6506ba02e0a3ff"
+    },
+    {
+      "path": ".gitignore",
+      "file": "gitignore",
+      "size": 43,
+      "sha256": "95f5ff0505b494a0b2da1ec25fca8eac515beb5287bbc8848c4ae56a5c1a23c5"
+    }
+  ]
+}

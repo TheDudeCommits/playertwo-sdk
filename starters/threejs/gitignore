@@ -1,0 +1,5 @@
+node_modules/
+dist/
+p2.mjs
+.DS_Store
+*.log

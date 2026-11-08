@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "lol.playertwo/mcp",
+  "title": "Player Two",
+  "description": "Find browser games on Player Two, read its game SDK docs, and run your game studio there.",
+  "version": "1.1.0",
+  "websiteUrl": "https://playertwo.lol",
+  "repository": {
+    "url": "https://github.com/TheDudeCommits/playertwo-sdk",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://playertwo.lol/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional. Bearer p2_agent_... (an agent key from the player's studio, under Agents) for the studio's tools; or sign in by OAuth. Public tools need nothing.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

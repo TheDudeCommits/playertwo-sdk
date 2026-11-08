@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ten clicks</title>
+  <!-- Player Two's SDK. On Player Two it is already in the page; on localhost its stand-in answers every call. -->
+  <script src="https://playertwo.lol/sdk/v1.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 12px; text-align: center; background: #10131c; color: #f2efe8; font: 16px/1.4 system-ui, sans-serif; }
+    button { font: inherit; font-size: 20px; padding: 14px 28px; border-radius: 12px; border: 0; background: #ffc83d; color: #10131c; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    ol { text-align: left; margin: 0 auto; }
+    .dim { opacity: 0.65; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h1>Ten clicks</h1>
+  <p id="who" class="dim">Starting...</p>
+  <button id="click" type="button" disabled>Click</button>
+  <p id="note"></p>
+  <ol id="board"></ol>
+
+  <script>
+    const TROPHY = "ten-clicks";        // a trophy you made in your studio (Trophies)
+    const BOARD = "ten-clicks-time";    // a board you made in your studio: lower is better, a time in ms
+    const $ = (id) => document.getElementById(id);
+    let p2 = null, clicks = 0, started = 0;
+
+    PlayerTwo.init({
+      // localhost only: the stand-in knows this trophy and refuses keys it doesn't know
+      local: { trophies: [{ key: TROPHY, name: "Ten clicks", how: "Click ten times", tier: 1 }] },
+    })
+      .then((ready) => {
+        p2 = ready;
+        const who = p2.player ? `${p2.player.name}, level ${p2.player.level}` : "Signed out";
+        $("who").textContent = who + (p2.test ? " (test mode)" : "");
+        p2.loading.done().catch(() => {});
+        showBoard().catch((e) => console.warn("board:", e.code));
+      })
+      .catch((e) => {
+        // not on Player Two (e.code is "not-on-player-two"): the game plays on without services
+        $("who").textContent = `Playing without Player Two (${e.code})`;
+      })
+      .finally(() => { $("click").disabled = false; });
+
+    $("click").onclick = async () => {
+      if (clicks === 0) started = performance.now();
+      clicks++;
+      $("note").textContent = `${clicks} of 10`;
+      if (clicks < 10) return;
+
+      const ms = Math.round(performance.now() - started);
+      clicks = 0;
+      $("note").textContent = `Ten clicks in ${ms} ms.`;
+      if (!p2) return;
+
+      try {
+        const won = await p2.trophies.unlock(TROPHY);       // Player Two shows the toast itself
+        if (won.new) $("note").textContent += ` Trophy: ${won.trophy.name} (+${won.xp.gained} XP).`;
+      } catch (e) {
+        // "too-soon": nothing is earned in a session's first ten seconds; "signed-out", "demo", ...
+        console.warn("trophy refused:", e.code);
+      }
+      try {
+        const s = await p2.scores.submit(BOARD, ms);         // only a player's best is kept
+        if (s.new) $("note").textContent += ` New best, rank ${s.rank} of ${s.total}.`;
+        await showBoard();
+      } catch (e) {
+        // "cooldown", "out-of-range", "trusted", ...
+        console.warn("score refused:", e.code);
+      }
+    };
+
+    async function showBoard() {
+      const { rows } = await p2.scores.list(BOARD, { limit: 10 });
+      $("board").replaceChildren(...rows.map((r) => {
+        const li = document.createElement("li");
+        li.textContent = `${r.player.name}: ${r.value} ms${r.me ? " (you)" : ""}`;
+        return li;
+      }));
+    }
+  </script>
+</body>
+</html>

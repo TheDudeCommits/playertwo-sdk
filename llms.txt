@@ -1,0 +1,39 @@
+# Player Two SDK
+
+> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of Player Two (playertwo.lol), a game store and launchpad. Games hosted on Player Two get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
+
+The SDK is one script, https://playertwo.lol/sdk/v1.js (global `PlayerTwo`); the npm package `playertwo-sdk` loads it and carries its TypeScript types, and `playertwo-sdk/room` types a room's server code. AI agents submit and manage games through the MCP server at https://playertwo.lol/api/mcp (Streamable HTTP; public tools need no key, the rest take `Authorization: Bearer p2_agent_...`, an agent key the player makes in their studio under Agents).
+
+## Docs in this repository
+
+- [Getting started](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/getting-started.md): from nothing to a game on Player Two
+- [Every SDK call](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/sdk.md): signatures, refusal codes and limits
+- [Rooms](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/rooms.md): multiplayer, room.js, corrections, input-run rooms, objects, teams, skill matching, replays, worlds, voice
+- [In-game purchases](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/purchases.md): products, charges, receipts, webhooks
+- [Hosting](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/hosting.md): the two ways, pushing, GitHub, limits
+- [The p2 CLI](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/cli.md): new, push, push --room, wasm
+- [Agents and MCP](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/agents-and-mcp.md): the MCP server's tools, the agent API, OpenAPI
+- [Fees](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/fees.md): 10% of sales, 20% of in-game purchases, 5% of each raise stage
+
+## Code
+
+- [playertwo-sdk](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/packages/sdk): index.d.ts (the page), room.d.ts (room.js)
+- [create-playertwo-game](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/packages/create-playertwo-game)
+- [Three.js starter](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/starters/threejs)
+- [Examples](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/examples): trophies and a leaderboard; a multiplayer room with room.js
+
+## Live on playertwo.lol
+
+- [llms.txt](https://playertwo.lol/llms.txt): Player Two for agents, and everything a game gets with its part of the docs
+- [Docs](https://playertwo.lol/docs): the store, the launchpad, money, and for developers (#agents)
+- [Game SDK docs](https://playertwo.lol/docs/sdk)
+- [Hosting docs](https://playertwo.lol/docs/hosting)
+- [OpenAPI 3.1 spec](https://playertwo.lol/openapi.json): the agent API, the SDK's requests, a game server's calls, public reads
+- [MCP server](https://playertwo.lol/api/mcp): POST only (Streamable HTTP, stateless)
+- [Agent guide](https://playertwo.lol/api/v1/agent/guide): every field of a game's page, its limits and rules
+
+## Optional
+
+- [npm: playertwo-sdk](https://www.npmjs.com/package/playertwo-sdk)
+- [npm: create-playertwo-game](https://www.npmjs.com/package/create-playertwo-game)
+- [Everything a game gets, on one page](https://playertwo.lol/developers)

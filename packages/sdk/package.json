@@ -1,0 +1,61 @@
+{
+  "name": "playertwo-sdk",
+  "version": "0.2.5",
+  "description": "SDK for HTML5 and browser games on Player Two (playertwo.lol): trophies, leaderboards, stats, cloud saves, in-game purchases, voice chat and multiplayer rooms with server-side room code.",
+  "keywords": [
+    "playertwo",
+    "player-two",
+    "game-sdk",
+    "gamedev",
+    "html5-games",
+    "browser-games",
+    "web-games",
+    "multiplayer",
+    "rooms",
+    "netcode",
+    "matchmaking",
+    "authoritative-server",
+    "leaderboards",
+    "achievements",
+    "trophies",
+    "cloud-saves",
+    "voice-chat",
+    "in-app-purchases",
+    "typescript",
+    "threejs"
+  ],
+  "homepage": "https://playertwo.lol/docs/sdk",
+  "bugs": {
+    "url": "https://github.com/TheDudeCommits/playertwo-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheDudeCommits/playertwo-sdk.git",
+    "directory": "packages/sdk"
+  },
+  "license": "MIT",
+  "author": "Player Two <hello@playertwo.lol>",
+  "type": "module",
+  "main": "./index.mjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    },
+    "./room": {
+      "types": "./room.d.ts",
+      "default": "./room.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "room.mjs",
+    "room.d.ts",
+    "README.md"
+  ],
+  "sideEffects": false
+}

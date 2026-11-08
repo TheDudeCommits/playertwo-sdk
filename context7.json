@@ -1,0 +1,19 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Player Two SDK",
+  "description": "Player Two (playertwo.lol) game SDK and starter: trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases, avatars and travel for HTML5 games hosted on Player Two, plus multiplayer rooms with no server of your own (room.sync, server-side room.js, input-run rooms, worlds, voice chat, replays). Also the p2 CLI for pushing builds and the MCP server at https://playertwo.lol/api/mcp for AI agents.",
+  "folders": ["docs", "packages", "examples", "starters"],
+  "excludeFolders": [],
+  "rules": [
+    "In bundled code, import { init } from \"playertwo-sdk\" and call `const p2 = await init()` once, early; with a plain script tag, load https://playertwo.lol/sdk/v1.js and call PlayerTwo.init().",
+    "Every SDK call returns a promise; a refusal rejects with an Error that has a string `code` and a numeric `status`. Off Player Two and off localhost, init() rejects with code \"not-on-player-two\": catch it and let the game play on without services.",
+    "On localhost a stand-in answers every call and two tabs are two players; pass init({ local: { trophies: [...] } }) so the stand-in knows your trophy keys.",
+    "Trophy, leaderboard, add-on and product keys are made in the developer's studio on playertwo.lol (or by an agent with define_trophy, define_board, define_product); code refers to them by key only, never by price.",
+    "A room's server code is room.js (an ES module) at the root of the pushed build; type it with `import(\"playertwo-sdk/room\").Room` and `// @ts-check`, or `defineRoom` from \"playertwo-sdk/room\" when bundling. In a scripted room only room.js writes the shared state, and pages' room.send messages go to its onMessage.",
+    "For movement use room.sync(object, { fields, angles }) and call sync.step() once a frame; bind other players' objects in sync.on(\"join\", (id) => sync.bind(id, obj)).",
+    "Read a save slot (p2.saves.get or p2.saves.list) in the session before p2.saves.put writes over it, or the put is refused with \"read-first\".",
+    "Competitive trophies and scores belong on the game's server (game key p2g_..., /api/v1/sdk/server/...) or in room.js (room.trophy, room.score), with the trophy server-only and the board trusted.",
+    "Push a build with `P2_AGENT_KEY=p2_agent_... node p2.mjs push <folder> --game <slug>` (p2.mjs from https://playertwo.lol/cli/p2.mjs); the game must be submitted at https://playertwo.lol/submit first.",
+    "Player Two keeps 10% of game sales, 20% of in-game purchases (the developer gets 80%) and 5% of each raise stage paid out."
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "name": "create-playertwo-game",
+  "version": "0.1.1",
+  "description": "Start a multiplayer browser game for Player Two (playertwo.lol) in one command: a Three.js + Vite starter with rooms, server-side room.js and the Player Two SDK. npm create playertwo-game@latest",
+  "keywords": [
+    "create",
+    "starter",
+    "template",
+    "scaffold",
+    "playertwo",
+    "player-two",
+    "gamedev",
+    "game-template",
+    "html5-game",
+    "browser-game",
+    "multiplayer",
+    "threejs",
+    "vite"
+  ],
+  "homepage": "https://playertwo.lol/docs/sdk#rooms",
+  "bugs": {
+    "url": "https://github.com/TheDudeCommits/playertwo-sdk/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheDudeCommits/playertwo-sdk.git",
+    "directory": "packages/create-playertwo-game"
+  },
+  "license": "MIT",
+  "author": "Player Two <hello@playertwo.lol>",
+  "type": "module",
+  "bin": {
+    "create-playertwo-game": "index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
