@@ -3,7 +3,7 @@
 Player Two seats your players in rooms, near them, and your game's pages talk through the room. For games where
 cheating matters, the room runs your own code (`room.js`) on Player Two's servers. Rooms are for games hosted on
 Player Two (a build you push, or your own site served through Player Two), with Player Two rooms as the game's
-multiplayer (the default). Live docs: https://playertwo.lol/docs/sdk#rooms. Types: `Rooms` and `Room` in
+multiplayer (the default). Live docs: https://playertwo.plus/docs/sdk#rooms. Types: `Rooms` and `Room` in
 [`index.d.ts`](../packages/sdk/index.d.ts); the server side in [`room.d.ts`](../packages/sdk/room.d.ts).
 
 A working example: [`examples/multiplayer-room`](../examples/multiplayer-room). A whole game:
@@ -28,7 +28,7 @@ when none is). `room.players` has each player's `id` (the same as `p2.player.id`
 `face`, `level`, `kind`, `away`, and `team` and `rating` where they apply. A seat refused rejects with a code:
 `no-such-room`, `full`, `not-open`, `other-build`, `not-in-party`, `no-party`, `party-too-big`, `bad-room`, `bad-code`,
 `bad-teams`, `bad-ask`, `old-build`, `too-many-rooms`, `rooms-off`, `rooms-hosted-only`, `rooms-stopped`, `offline`.
-Docs: https://playertwo.lol/docs/sdk#rooms-join
+Docs: https://playertwo.plus/docs/sdk#rooms-join
 
 ## Teams and party matches
 
@@ -39,7 +39,7 @@ room.on("team", (id, team) => moveToSide(id, team));  // room.js moved a player:
 ```
 
 `teams` (2 to 16) splits the size evenly. `together: true` seats the player's whole Player Two party on one team
-(seats held 30 seconds while members ask). Docs: https://playertwo.lol/docs/sdk#rooms-teams
+(seats held 30 seconds while members ask). Docs: https://playertwo.plus/docs/sdk#rooms-teams
 
 ## Messages and shared state
 
@@ -58,7 +58,7 @@ await room.ping(); room.now(); room.stats();        // ms there and back; the ro
 
 Messages are relayed, never kept. The shared state is kept by the room: a late joiner gets all of it. A key belongs
 to its first writer (the host may write any key); writing someone else's is refused (`not-yours`). In a scripted room
-only `room.js` writes the state. Docs: https://playertwo.lol/docs/sdk#rooms-talk
+only `room.js` writes the state. Docs: https://playertwo.plus/docs/sdk#rooms-talk
 
 ## Smooth movement: `room.sync`
 
@@ -74,13 +74,13 @@ Options: `{ fields, rate, delay, near, angles, snap, fix }`. `fields` are paths 
 sprite, the default on a non-three.js object). Fields go out 30 times a second while they change (15 in a match of
 more than 16 players). Each other player is drawn a moment in the past on a smooth curve; `delay: "auto"` (the
 default) measures that moment per player. `sync.values(id)`, `sync.delay(id)`, `sync.seen(id)`.
-Docs: https://playertwo.lol/docs/sdk#rooms-sync
+Docs: https://playertwo.plus/docs/sdk#rooms-sync
 
 ## The fast lane
 
 `room.send(type, data, { fast: true })` is lossy and quick, for updates the next one replaces (where a player aims).
 Player to player it goes over a WebRTC data channel through Cloudflare's Realtime network, in rooms of up to 16
-without code; otherwise by the room's two sockets in turn, newest wins. Docs: https://playertwo.lol/docs/sdk#rooms-fast
+without code; otherwise by the room's two sockets in turn, newest wins. Docs: https://playertwo.plus/docs/sdk#rooms-fast
 
 ## Your server code: `room.js`
 
@@ -114,7 +114,7 @@ export const { tickRate, onCreate, onSync } = defineRoom<{ coins: number }>({
 ```
 
 A game on its own site that Player Two serves pushes its room code alone: `node p2.mjs push dist --game your-game --room`.
-Docs: https://playertwo.lol/docs/sdk#rooms-scripted and https://playertwo.lol/docs/hosting#room-code
+Docs: https://playertwo.plus/docs/sdk#rooms-scripted and https://playertwo.plus/docs/hosting#room-code
 
 ## Hits judged as the shooter saw them, and corrections
 
@@ -131,7 +131,7 @@ export function onMessage(room, player, type, data) {
 `onSync` can drop or change a move, and `room.correct(id, values)` moves a player (a knock-back). Their page is put
 right as of the corrected move with their moves since played on top (`fix: "replay"`, the default), and hears
 `sync.on("fix", (values, { at, by }) => ...)`. `room.between()` reopens a match in the region nearest its furthest
-player when they are far apart. Docs: https://playertwo.lol/docs/sdk#rooms-corrections
+player when they are far apart. Docs: https://playertwo.plus/docs/sdk#rooms-corrections
 
 ## Input-run rooms
 
@@ -152,7 +152,7 @@ const me = room.inputs({ state: { x: 0, y: 0, hp: 100 }, input: readPad, step, s
 ```
 
 Each page sends only its inputs, a tick at a time; the room's code runs everyone's, and the page runs its own at once
-and starts again from the code's state when they differ (`me.on("fix", ...)`). Docs: https://playertwo.lol/docs/sdk#rooms-inputs
+and starts again from the code's state when they differ (`me.on("fix", ...)`). Docs: https://playertwo.plus/docs/sdk#rooms-inputs
 
 ## Server-moved objects
 
@@ -168,14 +168,14 @@ orcs.on("remove", (key) => removeOrc(key));
 ```
 
 Up to 1,000 a room, 32 value names each. Set them again in `onStart` after a restart.
-Docs: https://playertwo.lol/docs/sdk#rooms-objects
+Docs: https://playertwo.plus/docs/sdk#rooms-objects
 
 ## Physics engines
 
 A `room/` folder at the build's root (instead of `room.js`) starts at `room/room.js` and may import other modules and
 `.wasm` files, up to 10 MB in all. `node p2.mjs wasm <module.js> <room folder>` turns a package that carries its
 WebAssembly as text (Rapier's `-compat` packages) into a module with a `.wasm` beside it. Hooks may be async.
-Docs: https://playertwo.lol/docs/sdk#rooms-engines
+Docs: https://playertwo.plus/docs/sdk#rooms-engines
 
 ## Matching by skill, ranked boards
 
@@ -190,7 +190,7 @@ const room = await p2.rooms.join({ mode: "ranked", size: 4, skill: true });
 ```
 
 A player's first rated match in a mode starts from their game rating (1500 if none). Docs:
-https://playertwo.lol/docs/sdk#rooms-matching and https://playertwo.lol/docs/sdk#rooms-ranked
+https://playertwo.plus/docs/sdk#rooms-matching and https://playertwo.plus/docs/sdk#rooms-ranked
 
 ## Watching and replays
 
@@ -203,7 +203,7 @@ replay.replay.speed(2); replay.replay.play();                  // pause(), seek(
 ```
 
 A room is kept as a replay when `room.js` calls `room.record()` (or its first player joins with `{ record: true }`),
-up to 30 minutes, the newest 200 a game. Up to 64 watchers a room. Docs: https://playertwo.lol/docs/sdk#rooms-watch
+up to 30 minutes, the newest 200 a game. Up to 64 watchers a room. Docs: https://playertwo.plus/docs/sdk#rooms-watch
 
 ## Worlds
 
@@ -214,7 +214,7 @@ const sync = room.sync(me.mesh, { near: 80 });                  // in a crowd: t
 ```
 
 A world keeps its shared state, and a scripted world its `room.data` and `room.store`, while no one is in it. It plays
-the live build: a page on an older build hears `close` with `"update"`. Docs: https://playertwo.lol/docs/sdk#rooms-worlds
+the live build: a page on an older build hears `close` with `"update"`. Docs: https://playertwo.plus/docs/sdk#rooms-worlds
 
 ## Voice chat
 
@@ -228,7 +228,7 @@ room.voice.leave();
 
 Through Cloudflare's Realtime network, in any room, up to 24 in voice. Fails with `no-mic`, `voice-full` or
 `no-voice` (on localhost). Players who blocked each other on Player Two never hear each other.
-Docs: https://playertwo.lol/docs/sdk#rooms-voice
+Docs: https://playertwo.plus/docs/sdk#rooms-voice
 
 ## A bad connection, on purpose
 
@@ -238,7 +238,7 @@ p2.rooms.simulate(null);
 // or the page's address with ?p2-net=150,30,0.02
 ```
 
-Works on Player Two and on localhost, this page only. Docs: https://playertwo.lol/docs/sdk#rooms-simulate
+Works on Player Two and on localhost, this page only. Docs: https://playertwo.plus/docs/sdk#rooms-simulate
 
 ## Events
 
@@ -267,9 +267,9 @@ push play on to the end. A page on a build Player Two no longer keeps is told to
 
 ## Your rooms' connections, for your agent
 
-`GET https://playertwo.lol/api/v1/agent/games/<slug>/rooms` with an agent key, or the MCP tool `get_rooms`: rooms and
+`GET https://playertwo.plus/api/v1/agent/games/<slug>/rooms` with an agent key, or the MCP tool `get_rooms`: rooms and
 players now by build, and the last minute's ping, p90, jitter, bytes a second, corrections, rewinds and drops.
-Read-only, 60 a minute. Docs: https://playertwo.lol/docs/sdk#rooms-stats
+Read-only, 60 a minute. Docs: https://playertwo.plus/docs/sdk#rooms-stats
 
 ## Limits
 
@@ -289,4 +289,4 @@ Read-only, 60 a minute. Docs: https://playertwo.lol/docs/sdk#rooms-stats
 | Replays | 30 minutes each, the newest 200 a game |
 | room.score, room.trophy | 500 waiting a room, sent a hundred at a time; 3,000 a minute a game |
 
-Docs: https://playertwo.lol/docs/sdk#rooms-limits
+Docs: https://playertwo.plus/docs/sdk#rooms-limits

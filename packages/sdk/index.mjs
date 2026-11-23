@@ -1,12 +1,14 @@
-// playertwo-sdk: Player Two's game SDK for code that is bundled (Vite, webpack, esbuild). The SDK itself is one
-// script, https://playertwo.lol/sdk/v1.js, which Player Two's games host puts in a hosted game's page; this uses that
+// playertwo-sdk: PlayerTwo's game SDK for code that is bundled (Vite, webpack, esbuild). The SDK itself is one
+// script, https://playertwo.plus/sdk/v1.js, which PlayerTwo's games host puts in a hosted game's page; this uses that
 // copy when the page has it, and otherwise loads the script and waits for it. Types: index.d.ts. Docs:
-// https://playertwo.lol/docs/sdk
+// https://playertwo.plus/docs/sdk
 //
 //   import { init } from "playertwo-sdk";
 //   const p2 = await init();          // the same as PlayerTwo.init(), with the same options
 
-export const SDK_URL = "https://playertwo.lol/sdk/v1.js";
+export const SDK_URL = "https://playertwo.plus/sdk/v1.js";
+/** Where the script is looked for, in turn: PlayerTwo's address, playertwo.plus. */
+export const SDK_URLS = [SDK_URL];
 
 let loading = null;
 
@@ -17,26 +19,29 @@ function refused(code, message) {
   return e;
 }
 
-/** window.PlayerTwo, loading the script first if the page doesn't have it. */
-export function load(src = SDK_URL) {
-  if (typeof window === "undefined" || typeof document === "undefined") return Promise.reject(refused("no-window", "Player Two's SDK runs in a browser."));
+/** window.PlayerTwo, loading the script first if the page doesn't have it (from `src`, or from each of SDK_URLS in turn
+    until one loads). */
+export function load(src) {
+  if (typeof window === "undefined" || typeof document === "undefined") return Promise.reject(refused("no-window", "PlayerTwo's SDK runs in a browser."));
   if (window.PlayerTwo && window.PlayerTwo.v === 1) return Promise.resolve(window.PlayerTwo);
   if (loading) return loading;
-  loading = new Promise((resolve, reject) => {
+  const from = src ? [src] : SDK_URLS.slice();
+  const one = (url) => new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src;
+    s.src = url;
     s.async = true;
     s.onload = () => {
       if (window.PlayerTwo && window.PlayerTwo.v === 1) resolve(window.PlayerTwo);
-      else { loading = null; reject(refused("offline", "Player Two's SDK loaded, but didn't start.")); }
+      else reject(refused("offline", "PlayerTwo's SDK loaded, but didn't start."));
     };
     s.onerror = () => {
-      loading = null;
       s.remove();
-      reject(refused("offline", `Player Two's SDK couldn't be loaded from ${src}.`));
+      reject(refused("offline", `PlayerTwo's SDK couldn't be loaded from ${url}.`));
     };
     (document.head || document.documentElement).appendChild(s);
   });
+  const next = (i) => one(from[i]).catch((e) => (i + 1 < from.length && e.message.includes("couldn't be loaded") ? next(i + 1) : Promise.reject(e)));
+  loading = next(0).catch((e) => { loading = null; throw e; });
   return loading;
 }
 
@@ -45,4 +50,4 @@ export function init(options) {
   return load().then((PlayerTwo) => PlayerTwo.init(options));
 }
 
-export default { init, load, SDK_URL };
+export default { init, load, SDK_URL, SDK_URLS };

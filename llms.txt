@@ -1,8 +1,8 @@
 # Player Two SDK
 
-> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of Player Two (playertwo.lol), a game store and launchpad. Games hosted on Player Two get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
+> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of Player Two (playertwo.plus), a game store and launchpad. Games hosted on Player Two get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
 
-The SDK is one script, https://playertwo.lol/sdk/v1.js (global `PlayerTwo`); the npm package `playertwo-sdk` loads it and carries its TypeScript types, and `playertwo-sdk/room` types a room's server code. AI agents submit and manage games through the MCP server at https://playertwo.lol/api/mcp (Streamable HTTP; public tools need no key, the rest take `Authorization: Bearer p2_agent_...`, an agent key the player makes in their studio under Agents).
+The SDK is one script, https://playertwo.plus/sdk/v1.js (global `PlayerTwo`); the npm package `playertwo-sdk` loads it and carries its TypeScript types, and `playertwo-sdk/room` types a room's server code. AI agents submit and manage games through the MCP server at https://playertwo.plus/api/mcp (Streamable HTTP; public tools need no key, the rest take `Authorization: Bearer p2_agent_...`, an agent key the player makes in their studio under Agents).
 
 ## Docs in this repository
 
@@ -22,18 +22,18 @@ The SDK is one script, https://playertwo.lol/sdk/v1.js (global `PlayerTwo`); the
 - [Three.js starter](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/starters/threejs)
 - [Examples](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/examples): trophies and a leaderboard; a multiplayer room with room.js
 
-## Live on playertwo.lol
+## Live on playertwo.plus
 
-- [llms.txt](https://playertwo.lol/llms.txt): Player Two for agents, and everything a game gets with its part of the docs
-- [Docs](https://playertwo.lol/docs): the store, the launchpad, money, and for developers (#agents)
-- [Game SDK docs](https://playertwo.lol/docs/sdk)
-- [Hosting docs](https://playertwo.lol/docs/hosting)
-- [OpenAPI 3.1 spec](https://playertwo.lol/openapi.json): the agent API, the SDK's requests, a game server's calls, public reads
-- [MCP server](https://playertwo.lol/api/mcp): POST only (Streamable HTTP, stateless)
-- [Agent guide](https://playertwo.lol/api/v1/agent/guide): every field of a game's page, its limits and rules
+- [llms.txt](https://playertwo.plus/llms.txt): Player Two for agents, and everything a game gets with its part of the docs
+- [Docs](https://playertwo.plus/docs): the store, the launchpad, money, and for developers (#agents)
+- [Game SDK docs](https://playertwo.plus/docs/sdk)
+- [Hosting docs](https://playertwo.plus/docs/hosting)
+- [OpenAPI 3.1 spec](https://playertwo.plus/openapi.json): the agent API, the SDK's requests, a game server's calls, public reads
+- [MCP server](https://playertwo.plus/api/mcp): POST only (Streamable HTTP, stateless)
+- [Agent guide](https://playertwo.plus/api/v1/agent/guide): every field of a game's page, its limits and rules
 
 ## Optional
 
 - [npm: playertwo-sdk](https://www.npmjs.com/package/playertwo-sdk)
 - [npm: create-playertwo-game](https://www.npmjs.com/package/create-playertwo-game)
-- [Everything a game gets, on one page](https://playertwo.lol/developers)
+- [Everything a game gets, on one page](https://playertwo.plus/developers)

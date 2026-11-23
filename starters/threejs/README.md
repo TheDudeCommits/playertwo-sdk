@@ -1,22 +1,22 @@
-# Press Start: a multiplayer Three.js starter for Player Two
+# Press Start: a multiplayer Three.js starter for PlayerTwo
 
 Everyone in the room runs around one arena. Coins appear, players grab them, and the first to 15 points wins the
 round. Movement is smoothed, the server checks it, and the scoreboard can't be faked. You don't run a server for any
-of this: Player Two seats the players in rooms, and your `room.js` runs on Player Two's servers, one copy per room.
+of this: PlayerTwo seats the players in rooms, and your `room.js` runs on PlayerTwo's servers, one copy per room.
 
 ```
 npm install
 npm run dev            # open the address it prints in two tabs: each tab is a player
 npm run build          # the game, ready to push, in dist/
-curl -O https://playertwo.lol/cli/p2.mjs
+curl -O https://playertwo.plus/cli/p2.mjs
 P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game
 ```
 
-Node 20.19 or later. Rooms are for games hosted on Player Two.
+Node 20.19 or later. Rooms are for games hosted on PlayerTwo.
 
 ## Multiplayer in four steps
 
-**1. Put the game on Player Two.** Submit it at [playertwo.lol/submit](https://playertwo.lol/submit), which gives it its
+**1. Put the game on PlayerTwo.** Submit it at [playertwo.plus/submit](https://playertwo.plus/submit), which gives it its
 address (`your-game`). Then make an agent key in your studio, under Agents, for `p2 push`.
 
 **2. Write `p2.rooms.join`, `room.send` and `room.on`.**
@@ -33,7 +33,7 @@ sync.on("join", (id) => sync.bind(id, makeMesh(id)));            // everyone els
 // every frame: sync.step();
 ```
 
-**3. Test with two tabs on localhost.** `npm run dev`, then open the page twice. With no Player Two around, the SDK's
+**3. Test with two tabs on localhost.** `npm run dev`, then open the page twice. With no PlayerTwo around, the SDK's
 stand-in makes each tab a player, and the first tab runs `room.js` as the server. Put two windows side by side: a
 hidden tab stops sending.
 
@@ -45,14 +45,14 @@ already running play on to the end.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The page and its HUD. It loads Player Two's SDK (on Player Two it is already in the page). |
+| `index.html` | The page and its HUD. It loads PlayerTwo's SDK (on PlayerTwo it is already in the page). |
 | `src/main.js` | The game: the scene, the capsules, the input, and the room. |
 | `room.js` | The room's server half: coins, scores, rounds, and a check on every player's movement. |
 | `vite.config.js` | Copies `room.js` into `dist/` as it is, beside the page. |
 
 ## The room's server: room.js
 
-`room.js` is an ES module at the root of the build. Player Two runs one copy for each room, and in a room with a
+`room.js` is an ES module at the root of the build. PlayerTwo runs one copy for each room, and in a room with a
 `room.js` only the script writes the shared state. Export what you need:
 
 ```js
@@ -89,10 +89,10 @@ from 179 to -179 degrees goes the short way. Call `sync.step()` once a frame, af
   `p2.rooms.join({ code })`. `p2.rooms.party()` is the player's party.
 - **Trophies and leaderboards** are a call each: `p2.trophies.unlock("first-win")`, `p2.scores.submit("coins", 15)`.
 
-Docs: [the SDK](https://playertwo.lol/docs/sdk), [rooms](https://playertwo.lol/docs/sdk#rooms),
-[hosting and p2 push](https://playertwo.lol/docs/hosting).
+Docs: [the SDK](https://playertwo.plus/docs/sdk), [rooms](https://playertwo.plus/docs/sdk#rooms),
+[hosting and p2 push](https://playertwo.plus/docs/hosting).
 
 ## Licence
 
-This starter is MIT-licensed (Copyright (c) 2026 Player Two): copy it, change it and ship your game under any terms
+This starter is MIT-licensed (Copyright (c) 2026 PlayerTwo): copy it, change it and ship your game under any terms
 you like. Its `package.json` names no licence, since it is your game's now.

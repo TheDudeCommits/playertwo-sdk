@@ -1,12 +1,12 @@
 # Player Two game SDK: every call
 
-The SDK is one script, `https://playertwo.lol/sdk/v1.js`, which defines the global `PlayerTwo`. The npm package
+The SDK is one script, `https://playertwo.plus/sdk/v1.js`, which defines the global `PlayerTwo`. The npm package
 `playertwo-sdk` loads it (or uses the copy already in the page) and carries its TypeScript types:
 [`packages/sdk/index.d.ts`](../packages/sdk/index.d.ts) for the page, [`packages/sdk/room.d.ts`](../packages/sdk/room.d.ts)
-for a room's server code. Live docs: https://playertwo.lol/docs/sdk.
+for a room's server code. Live docs: https://playertwo.plus/docs/sdk.
 
 Every call returns a promise. A refusal rejects with an `Error` that has `code` (a string) and `status` (the HTTP
-status, or 0). Calls are grouped here as Player Two groups them (https://playertwo.lol/llms.txt).
+status, or 0). Calls are grouped here as Player Two groups them (https://playertwo.plus/llms.txt).
 
 ## In your game
 
@@ -33,12 +33,12 @@ What `init()` answers, `P2`: `env`, `player` (`{ id, handle, name, picture, crea
 The player's `id` is the same every time for your game and different in every other game. Player Two never tells a
 game a player's email or anything about their balance.
 
-Docs: https://playertwo.lol/docs/sdk#call-init
+Docs: https://playertwo.plus/docs/sdk#call-init
 
 ### Building without Player Two
 
 On localhost a stand-in answers every call from memory; two tabs are two players; a page that serves `/room.js` gets
-a scripted room (the first tab runs it). Docs: https://playertwo.lol/docs/sdk#start-local
+a scripted room (the first tab runs it). Docs: https://playertwo.plus/docs/sdk#start-local
 
 ### Who is playing
 
@@ -46,7 +46,7 @@ a scripted room (the first tab runs it). Docs: https://playertwo.lol/docs/sdk#st
 p2.me(): Promise<{ player, game, session, test, demo, from: "web" | "desktop", params }>
 ```
 
-Docs: https://playertwo.lol/docs/sdk#call-me
+Docs: https://playertwo.plus/docs/sdk#call-me
 
 ### Trophies and levels
 
@@ -59,7 +59,7 @@ p2.trophies.unlock(key: string): Promise<Unlocked>
 Player Two shows the trophy's toast; the game doesn't have to. Rules: up to 100 trophies a game; tiers 1 to 4 are worth
 10, 25, 50 and 100 XP, at most 1,000 XP a game (plus the completion trophy, key `complete`, 200 XP); an unlock needs a session at least ten seconds old (`too-soon`), 20 unlocks a minute a session;
 demos earn none. Define trophies in your studio or through your agent (`define_trophy`).
-Docs: https://playertwo.lol/docs/sdk#call-trophies and https://playertwo.lol/docs/sdk#rules
+Docs: https://playertwo.plus/docs/sdk#call-trophies and https://playertwo.plus/docs/sdk#rules
 
 ### Leaderboards
 
@@ -71,7 +71,7 @@ p2.scores.list(board: string, options?: { around?: "top" | "me"; friends?: boole
 
 Only a player's best is kept. Up to 20 boards a game; 60 scores a minute a session, and each board's own wait. A
 trusted board takes scores only from your server (or `room.score` in room.js).
-Docs: https://playertwo.lol/docs/sdk#call-scores
+Docs: https://playertwo.plus/docs/sdk#call-scores
 
 ### Stats
 
@@ -83,7 +83,7 @@ p2.stats.add(key: string, amount?: number): Promise<{ stats, unlocked }>   // by
 ```
 
 A trophy with a stat and target is earned when the stat reaches it, and comes back in `unlocked`. 200 stats a player
-a game, whole numbers. Docs: https://playertwo.lol/docs/sdk#call-stats
+a game, whole numbers. Docs: https://playertwo.plus/docs/sdk#call-stats
 
 ### Cloud saves
 
@@ -97,7 +97,7 @@ p2.saves.delete(slot: string): Promise<{ deleted: true; slot }>
 8 slots a player a game, 1 MB each. A slot that holds a save is only written over once the game has read it this
 session (`get` or `list`; else `read-first`). With `{ version }`, a save is refused (`version`, 409) if another device
 saved since. A game hosted on Player Two also gets its localStorage and IndexedDB copied to the player's cloud saves
-with no code. Docs: https://playertwo.lol/docs/sdk#call-saves
+with no code. Docs: https://playertwo.plus/docs/sdk#call-saves
 
 ### Add-ons
 
@@ -106,7 +106,7 @@ p2.addons.list(): Promise<{ key, name, about, price, owned }[]>
 p2.addons.has(key: string): Promise<boolean>
 ```
 
-More of the game sold on its own on the game's page (a map, a chapter). Docs: https://playertwo.lol/docs/sdk#addons
+More of the game sold on its own on the game's page (a map, a chapter). Docs: https://playertwo.plus/docs/sdk#addons
 
 ### In-game purchases
 
@@ -117,7 +117,7 @@ p2.store.buy(key: string): Promise<{ ok: true, product, count?, receipt, exp, te
 p2.store.pay(charge: string): Promise<{ ok: true, charge: { id, name, ref }, amount, receipt, exp, test } | { ok: false, reason: "cancelled" }>
 ```
 
-See [purchases.md](./purchases.md). Docs: https://playertwo.lol/docs/sdk#purchases
+See [purchases.md](./purchases.md). Docs: https://playertwo.plus/docs/sdk#purchases
 
 ### Presence
 
@@ -126,7 +126,7 @@ p2.presence.set(status: string | null, options?: { join?: Record<string, string>
 ```
 
 The line friends see (up to 80 characters); with `join`, friends get Join, which opens the game with those params.
-Docs: https://playertwo.lol/docs/sdk#call-presence
+Docs: https://playertwo.plus/docs/sdk#call-presence
 
 ### Identity and invites
 
@@ -136,9 +136,9 @@ p2.invite(params?: Record<string, string>): Promise<string>   // a link that ope
 p2.params                        // the params the player came with, or null
 ```
 
-Check an identity against https://playertwo.lol/.well-known/p2-keys.json, or with
-`POST /api/v1/sdk/server/identity`. Docs: https://playertwo.lol/docs/sdk#call-identity and
-https://playertwo.lol/docs/sdk/connect#identity
+Check an identity against https://playertwo.plus/.well-known/p2-keys.json, or with
+`POST /api/v1/sdk/server/identity`. Docs: https://playertwo.plus/docs/sdk#call-identity and
+https://playertwo.plus/docs/sdk/connect#identity
 
 ### Loading and play events
 
@@ -148,7 +148,7 @@ p2.gameplay.start()
 p2.gameplay.stop()
 ```
 
-Docs: https://playertwo.lol/docs/sdk#call-gameplay
+Docs: https://playertwo.plus/docs/sdk#call-gameplay
 
 ### The overlay
 
@@ -157,17 +157,17 @@ p2.on("overlay", (open: boolean) => void): () => void          // Player Two's l
 p2.on("flush", (closing: true) => void | Promise<unknown>)     // the game is about to close: save now
 ```
 
-Docs: https://playertwo.lol/docs/sdk#call-overlay
+Docs: https://playertwo.plus/docs/sdk#call-overlay
 
 ### On air in the Plaza
 
 `p2.onAir`: whether a small live picture of the game goes to the Plaza's screens while it is played (Player Two does
-it; the player can stop it). Docs: https://playertwo.lol/docs/sdk#call-air
+it; the player can stop it). Docs: https://playertwo.plus/docs/sdk#call-air
 
 ### Test mode and demos
 
 `p2.test` is true while the developer, their team, their playtesters or an admin play: nothing is paid and what they
-earn is kept apart. `p2.demo` is true in a demo: demos earn no trophies. Docs: https://playertwo.lol/docs/sdk#test
+earn is kept apart. `p2.demo` is true in a demo: demos earn no trophies. Docs: https://playertwo.plus/docs/sdk#test
 
 ### The player's avatar, and Plaza items
 
@@ -177,7 +177,7 @@ p2.items.list(): Promise<{ key, name, kind, tier, slot, worn, number, picture }[
 ```
 
 `critter.pixels` is an 18 by 18 pixel critter (`[x, y, cssColour]`); `critter.model` is the same critter as a .glb.
-Docs: https://playertwo.lol/docs/sdk/travel#avatar
+Docs: https://playertwo.plus/docs/sdk/travel#avatar
 
 ### Travel with the party
 
@@ -188,29 +188,29 @@ p2.travel.links()     // { home, links: Door[] } for your own menu, up to 12 gam
 ```
 
 In Player Two's player on the web only; elsewhere they reject with `no-travel`. The game reached gets your params, plus
-`from` and `place`, as `p2.params`. Docs: https://playertwo.lol/docs/sdk/travel#travel
+`from` and `place`, as `p2.params`. Docs: https://playertwo.plus/docs/sdk/travel#travel
 
 ## Your server
 
-Calls under `https://playertwo.lol/api/v1/sdk/server/...` with a game key (`Authorization: Bearer p2g_...`, made in
+Calls under `https://playertwo.plus/api/v1/sdk/server/...` with a game key (`Authorization: Bearer p2g_...`, made in
 your studio under Game keys; 1,200 requests a minute). The player is named by their id for your game, or by their
 session token in `x-player-session`.
 
 | What | Request | Docs |
 | --- | --- | --- |
-| Who is playing (a session) | `GET /api/v1/sdk/server/session` with `x-player-session: p2s_...` | [server-keys](https://playertwo.lol/docs/sdk#server-keys) |
-| A trophy, server-only ones too | `POST /api/v1/sdk/server/trophies/<key>` `{ player }` | [server-calls](https://playertwo.lol/docs/sdk#server-calls) |
-| A score, trusted boards too | `POST /api/v1/sdk/server/boards/<key>` `{ player, value }` | [server-calls](https://playertwo.lol/docs/sdk#server-calls) |
-| A player's add-ons | `GET /api/v1/sdk/server/addons?player=<id>` | [server-calls](https://playertwo.lol/docs/sdk#server-calls) |
-| Check an identity | `POST /api/v1/sdk/server/identity` `{ token }` | [connect#identity](https://playertwo.lol/docs/sdk/connect#identity) |
-| Charges, receipts, consumables | `/api/v1/sdk/server/store/...` | [store-server](https://playertwo.lol/docs/sdk#store-server) |
-| Report a match (played with recently) | `POST /api/v1/sdk/server/match` `{ id, minutes, players }` | [travel#played-match](https://playertwo.lol/docs/sdk/travel#played-match) |
+| Who is playing (a session) | `GET /api/v1/sdk/server/session` with `x-player-session: p2s_...` | [server-keys](https://playertwo.plus/docs/sdk#server-keys) |
+| A trophy, server-only ones too | `POST /api/v1/sdk/server/trophies/<key>` `{ player }` | [server-calls](https://playertwo.plus/docs/sdk#server-calls) |
+| A score, trusted boards too | `POST /api/v1/sdk/server/boards/<key>` `{ player, value }` | [server-calls](https://playertwo.plus/docs/sdk#server-calls) |
+| A player's add-ons | `GET /api/v1/sdk/server/addons?player=<id>` | [server-calls](https://playertwo.plus/docs/sdk#server-calls) |
+| Check an identity | `POST /api/v1/sdk/server/identity` `{ token }` | [connect#identity](https://playertwo.plus/docs/sdk/connect#identity) |
+| Charges, receipts, consumables | `/api/v1/sdk/server/store/...` | [store-server](https://playertwo.plus/docs/sdk#store-server) |
+| Report a match (played with recently) | `POST /api/v1/sdk/server/match` `{ id, minutes, players }` | [travel#played-match](https://playertwo.plus/docs/sdk/travel#played-match) |
 
 Anything a player mustn't fake (a competitive trophy, a ranked score) belongs on your server or in `room.js`: mark the
-trophy "only my server can give it" and the board trusted. Docs: https://playertwo.lol/docs/sdk#server-trust
+trophy "only my server can give it" and the board trusted. Docs: https://playertwo.plus/docs/sdk#server-trust
 
 A game played on its own site (not hosted by Player Two) gets the same calls in Player Two's player once its developer
-turns on Player Two Connect: https://playertwo.lol/docs/sdk/connect
+turns on Player Two Connect: https://playertwo.plus/docs/sdk/connect
 
 ## Multiplayer
 
@@ -250,4 +250,4 @@ turns on Player Two Connect: https://playertwo.lol/docs/sdk/connect
 | Reading | 240 reads a minute per session (trophies, stats, scores, saves) |
 | A game key | 1,200 requests a minute |
 
-Full rules: https://playertwo.lol/docs/sdk#rules-limits
+Full rules: https://playertwo.plus/docs/sdk#rules-limits

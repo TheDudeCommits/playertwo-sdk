@@ -23,15 +23,15 @@ player, and the first tab runs `room.js` as the server.
 
 ## On Player Two
 
-Submit your game at https://playertwo.lol/submit, make an agent key in your studio (Agents), then push this folder:
+Submit your game at https://playertwo.plus/submit, make an agent key in your studio (Agents), then push this folder:
 
 ```
-curl -fsSLO https://playertwo.lol/cli/p2.mjs
+curl -fsSLO https://playertwo.plus/cli/p2.mjs
 P2_AGENT_KEY=p2_agent_... node p2.mjs push . --game your-game
 ```
 
 `room.js` at the build's root becomes the rooms' code: Player Two takes it out of the build and never serves it to
 players. Each build's rooms run that build's code, and a release never mixes versions in a room.
 
-Limits (https://playertwo.lol/docs/sdk#rooms-limits): 1 to 64 players a room, messages up to 16 KB and 60 a second a
+Limits (https://playertwo.plus/docs/sdk#rooms-limits): 1 to 64 players a room, messages up to 16 KB and 60 a second a
 player, shared state 96 KB and 512 keys, `room.js` up to 1 MB with 100 ms of CPU a call.

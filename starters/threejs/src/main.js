@@ -1,8 +1,8 @@
 /*
- * Press Start, Player Two's Three.js starter. Everyone in the room runs around one arena; room.js (on Player Two's
+ * Press Start, PlayerTwo's Three.js starter. Everyone in the room runs around one arena; room.js (on PlayerTwo's
  * servers) puts coins out, and the first to 15 points wins the round.
  *
- * Player Two's part is small:
+ * PlayerTwo's part is small:
  *   PlayerTwo.init()           who is playing (on localhost a stand-in answers, and two tabs are two players)
  *   p2.rooms.join()            a seat in a room
  *   room.sync()                your capsule sent 20 times a second, everyone else's moved smoothly
@@ -480,12 +480,12 @@ function enter(r) {
 }
 
 async function start() {
-  if (!window.PlayerTwo) return solo("Player Two's SDK didn't load: playing alone");
+  if (!window.PlayerTwo) return solo("PlayerTwo's SDK didn't load: playing alone");
   let p2;
   try {
     p2 = await PlayerTwo.init();
   } catch (e) {
-    return solo(e.code === "not-on-player-two" ? "Play it on Player Two, or on localhost, to play with others" : `Player Two: ${e.message}`);
+    return solo(e.code === "not-on-player-two" ? "Play it on PlayerTwo, or on localhost, to play with others" : `PlayerTwo: ${e.message}`);
   }
   p2.loading.done().catch(() => {});
   say("Finding a room...");

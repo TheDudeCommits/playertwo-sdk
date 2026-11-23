@@ -1,5 +1,5 @@
 /**
- * Types for a room's own server script: room.js at the root of a build pushed to Player Two, run on Player Two's
+ * Types for a room's own server script: room.js at the root of a build pushed to PlayerTwo, run on PlayerTwo's
  * servers, one copy for each room (on localhost, the SDK's stand-in runs it in the first tab). It is an ES module that
  * exports the hooks it needs; in a room with a room.js only the script writes the shared state.
  *
@@ -114,8 +114,15 @@ export interface Room<D extends object = Record<string, any>> {
       the room has the edge): in the region nearest the furthest of them, every page moved there by itself
       ("reconnecting", "reconnected", "moved"). Your code starts again there as after a restart, with room.data and the
       shared state (onCreate doesn't run again; what lives only in your module's own variables doesn't come along).
-      Players near each other stay where they are; once a minute at most. Call it as a match starts, say. */
-  between(): void;
+      Players near each other stay where they are; once a minute at most. Call it as a match starts, say. It waits
+      until every player has a measured round trip, and the room it opens goes back where it was, once, when the
+      furthest player isn't at least 10 ms faster there (then it doesn't move by itself again). It picks only wnam,
+      enam, weur, apac and oc by itself. `{ region }` names one instead, not checked or undone. */
+  between(options?: { region?: "wnam" | "enam" | "sam" | "weur" | "apac" | "oc" | "me" }): void;
+  /** Where the room is: `colo`, the Cloudflare data centre it runs in ("FRA", "SIN"; null for its first moment),
+      `region`, the one it was opened in (null: near its first player), and `moved`, its last move (where it came
+      from, when, the worst round trip there in ms, and whether it was a move back). */
+  readonly where: { colo: string | null; region: string | null; moved: { from: string | null; at: number; before: number | null; back: boolean } | null } | null;
   /** Yours to keep things in, for as long as the room is open (a world's: for good). */
   data: D;
   /** The room's own key-value store, read and written at once, for what doesn't fit in data (a world's map, its
@@ -127,7 +134,7 @@ export interface Room<D extends object = Record<string, any>> {
     /** Its keys starting with `prefix`, in order (up to `limit`, 1000). */
     keys(prefix?: string, limit?: number): string[];
   };
-  /** Keep what the game knows of a player on Player Two's servers, for good (up to 64 KB): their player.saved in any
+  /** Keep what the game knows of a player on PlayerTwo's servers, for good (up to 64 KB): their player.saved in any
       of the game's rooms and worlds from then on. null forgets it. */
   save(id: string, data: Json | null): void;
   /** The room's clock (ms), the same as the pages' room.now(). */
@@ -164,3 +171,8 @@ export interface RoomScript<D extends object = Record<string, any>> {
 
 /** Types every hook at once: answers `script` as it is. */
 export function defineRoom<D extends object = Record<string, any>>(script: RoomScript<D>): RoomScript<D>;
+
+/** Whether a feed's item is as PlayerTwo fetched it (docs: /docs/sdk#rooms-feeds): `sig` is the hex HMAC-SHA256 of
+    JSON.stringify(item), keyed with the feed's key (its 64 hex characters, as text). Synchronous, plain JavaScript: put
+    the key in your room.js and check each `{ item, sig }` a page relays before you use it. */
+export function checkFeedItem(key: string, item: unknown, sig: string): boolean;

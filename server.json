@@ -4,7 +4,7 @@
   "title": "Player Two",
   "description": "Find browser games on Player Two, read its game SDK docs, and run your game studio there.",
   "version": "1.1.0",
-  "websiteUrl": "https://playertwo.lol",
+  "websiteUrl": "https://playertwo.plus",
   "repository": {
     "url": "https://github.com/TheDudeCommits/playertwo-sdk",
     "source": "github"
@@ -12,7 +12,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://playertwo.lol/api/mcp",
+      "url": "https://playertwo.plus/api/mcp",
       "headers": [
         {
           "name": "Authorization",

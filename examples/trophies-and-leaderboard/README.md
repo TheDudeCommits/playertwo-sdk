@@ -1,7 +1,7 @@
 # Trophies and a leaderboard
 
 One HTML file, no build step: click ten times, and the game unlocks a trophy and sends your time to a leaderboard,
-then shows the top 10. It uses the SDK from its script tag (`https://playertwo.lol/sdk/v1.js`), the global
+then shows the top 10. It uses the SDK from its script tag (`https://playertwo.plus/sdk/v1.js`), the global
 `PlayerTwo`.
 
 Calls used: `PlayerTwo.init({ local })`, `p2.player`, `p2.test`, `p2.loading.done()`, `p2.trophies.unlock(key)`,
@@ -22,9 +22,9 @@ Open it at `http://localhost:...`. The SDK's stand-in answers every call from me
    (lower is better, a time in milliseconds).
 2. Push this folder: `P2_AGENT_KEY=p2_agent_... node p2.mjs push . --game your-game`.
 
-Things to know (https://playertwo.lol/docs/sdk#rules):
+Things to know (https://playertwo.plus/docs/sdk#rules):
 
 - Nothing is earned in a session's first ten seconds: an unlock then rejects with code `too-soon`.
 - Only a player's best score is kept; a board can set a wait between scores (`cooldown`) and bounds (`out-of-range`).
 - For anything competitive, give trophies and send scores from your server (or `room.js`) instead: a page can be
-  changed by the player. https://playertwo.lol/docs/sdk#server-trust
+  changed by the player. https://playertwo.plus/docs/sdk#server-trust

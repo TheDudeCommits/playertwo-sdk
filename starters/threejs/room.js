@@ -1,5 +1,5 @@
 /*
- * room.js: the server half of Press Start. Player Two runs one copy of this file for each room, on its own servers, for
+ * room.js: the server half of Press Start. PlayerTwo runs one copy of this file for each room, on its own servers, for
  * the build it came in (on localhost, the SDK's stand-in runs it in the first tab). In a room with a room.js only this
  * file writes the shared state, so no player can give themselves points.
  *

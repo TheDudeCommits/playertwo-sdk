@@ -2,7 +2,7 @@
 
 Sell inside your game through Player Two's payments. Your shop, its look and your buying flow are yours; Player Two's
 own card takes the player's yes, the money comes from their Player Two balance (USDC on Base), and you get 80%.
-Live docs: https://playertwo.lol/docs/sdk#purchases.
+Live docs: https://playertwo.plus/docs/sdk#purchases.
 
 ## Two ways to sell
 
@@ -38,7 +38,7 @@ add-ons and in-game together. Make them in your studio or through your agent (`d
 
 ```bash
 # your server makes it, with your game key
-curl -X POST https://playertwo.lol/api/v1/sdk/server/store/charges \
+curl -X POST https://playertwo.plus/api/v1/sdk/server/store/charges \
   -H "Authorization: Bearer p2g_..." -H "content-type: application/json" \
   -d '{ "player": "<the player id for your game>", "name": "5,000 coins", "price": 4.99, "ref": "order-8812" }'
 # 201 { charge: { id, name, about, price, ref, player: { id }, state: "open", ... } }
@@ -72,10 +72,10 @@ receipt checked. Use up consumables with `POST /api/v1/sdk/server/store/use`.
 ## Receipts and the webhook
 
 Every purchase gives the game a receipt: a JWT typed `p2-buy`, signed RS256 with Player Two's keys at
-https://playertwo.lol/.well-known/p2-keys.json, good for an hour. Claims: `iss`, `aud` (your game's slug), `typ`,
+https://playertwo.plus/.well-known/p2-keys.json, good for an hour. Claims: `iss`, `aud` (your game's slug), `typ`,
 `sub` (the player's id for your game), `kind`, `key`, `n`, `count`, `ref`, `pay`, `test`, `sid`, `iat`, `exp`. Check it
 yourself or with `POST /api/v1/sdk/server/store/receipt`. Your studio's webhooks get a `purchase` event for every
-purchase, test ones too (https://playertwo.lol/docs/webhooks).
+purchase, test ones too (https://playertwo.plus/docs/webhooks).
 
 ## Testing
 
@@ -93,7 +93,7 @@ refunded; a payment that lands on something the player already has goes straight
 
 `no-store`, `busy`, `guest`, `no-game`, `unknown-product`, `owned`, `unknown-charge`, `expired`, `withdrawn`, `paid`,
 `not-in-store`, `bad-name`, `bad-price`, `unknown-player`, `bad-state`, `not-enough`, `not-consumable`, `timeout`,
-`offline`. What each means: https://playertwo.lol/docs/sdk#store-errors
+`offline`. What each means: https://playertwo.plus/docs/sdk#store-errors
 
 ## The money
 

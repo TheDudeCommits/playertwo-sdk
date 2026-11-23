@@ -1,8 +1,8 @@
 # create-playertwo-game
 
-Start a new multiplayer browser game for [Player Two](https://playertwo.lol) in one command. You get a small Three.js
-game built with Vite, with Player Two's SDK, multiplayer rooms and a server-side `room.js` already wired up, ready to
-push to Player Two.
+Start a new multiplayer browser game for [PlayerTwo](https://playertwo.plus) in one command. You get a small Three.js
+game built with Vite, with PlayerTwo's SDK, multiplayer rooms and a server-side `room.js` already wired up, ready to
+push to PlayerTwo.
 
 ```
 npm create playertwo-game@latest my-game
@@ -16,30 +16,30 @@ Node 20 or later (the starter's Vite needs 20.19 or later). This package has no 
 ## Usage
 
 ```
-npm create playertwo-game@latest [folder] [-- --starter threejs] [-- --site https://playertwo.lol]
+npm create playertwo-game@latest [folder] [-- --starter threejs] [-- --site https://playertwo.plus]
 ```
 
 - `folder`: where the game goes. It must be new or empty. Left out, you are asked (or `my-game` is used when there is
   no terminal to ask in).
 - `--starter`: which starter. `threejs` (the default) is the only one today.
-- `--site`: where to fetch the starter from (also `P2_SITE`). Defaults to `https://playertwo.lol`.
+- `--site`: where to fetch the starter from (also `P2_SITE`). Defaults to `https://playertwo.plus`.
 - `--help`: what it does.
 
-It reads `https://playertwo.lol/starters/<starter>/manifest.json`, fetches every file it lists, checks each one's
+It reads `https://playertwo.plus/starters/<starter>/manifest.json`, fetches every file it lists, checks each one's
 SHA-256, and writes them only once all have arrived, so a failed download leaves nothing behind. The new game's
-`package.json` takes the folder's name. The starter comes from playertwo.lol each time, so it is always the current one.
+`package.json` takes the folder's name. The starter comes from playertwo.plus each time, so it is always the current one.
 
-The same thing without npm: `node p2.mjs new my-game` with Player Two's CLI (https://playertwo.lol/cli/p2.mjs).
+The same thing without npm: `node p2.mjs new my-game` with PlayerTwo's CLI (https://playertwo.plus/cli/p2.mjs).
 
 ## What you get: Press Start
 
 Everyone in the room runs around one arena. Coins appear, players grab them, and the first to 15 points wins the round.
-Movement is smoothed, the server checks it, and the scoreboard can't be faked. You don't run a server: Player Two
-seats the players in rooms, and your `room.js` runs on Player Two's servers, one copy per room.
+Movement is smoothed, the server checks it, and the scoreboard can't be faked. You don't run a server: PlayerTwo
+seats the players in rooms, and your `room.js` runs on PlayerTwo's servers, one copy per room.
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The page and its HUD. It loads Player Two's SDK (`https://playertwo.lol/sdk/v1.js`). |
+| `index.html` | The page and its HUD. It loads PlayerTwo's SDK (`https://playertwo.plus/sdk/v1.js`). |
 | `src/main.js` | The game: the Three.js scene, the input, and the room (`p2.rooms.join`, `room.sync`, `room.on`). |
 | `room.js` | The room's server half: coins, scores, rounds, and a check on every player's movement (`onSync`). |
 | `vite.config.js` | Copies `room.js` into `dist/` as it is, beside the page. |
@@ -50,28 +50,28 @@ seats the players in rooms, and your `room.js` runs on Player Two's servers, one
 On localhost the SDK's stand-in answers every call, each tab is a player, and the first tab runs `room.js` as the
 room's server. Put two windows side by side: a hidden tab stops sending.
 
-## Putting it on Player Two
+## Putting it on PlayerTwo
 
-1. **Submit it** at https://playertwo.lol/submit. That gives the game its address (`your-game`).
+1. **Submit it** at https://playertwo.plus/submit. That gives the game its address (`your-game`).
 2. **Build it:** `npm run build` puts the game in `dist/`, `room.js` included.
-3. **Push it** with Player Two's CLI and an agent key made in your studio, under Agents:
+3. **Push it** with PlayerTwo's CLI and an agent key made in your studio, under Agents:
 
    ```
-   curl -fsSLO https://playertwo.lol/cli/p2.mjs
+   curl -fsSLO https://playertwo.plus/cli/p2.mjs
    P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game --version 1.0.0
    ```
 
-   Only the files Player Two doesn't have yet are sent. The game plays at `https://your-game.playertwo.cc/` in
-   Player Two's player, and its rooms work with nothing else to set up.
+   Only the files PlayerTwo doesn't have yet are sent. The game plays at `https://your-game.playertwo.cc/` in
+   PlayerTwo's player, and its rooms work with nothing else to set up.
 
 Other ways:
 
 - **From GitHub:** link a public repository in your studio and every commit to its branch goes live
-  (https://playertwo.lol/docs/hosting#github).
-- **Through an AI agent:** Player Two's MCP server at `https://playertwo.lol/api/mcp` submits and updates games with the
+  (https://playertwo.plus/docs/hosting#github).
+- **Through an AI agent:** PlayerTwo's MCP server at `https://playertwo.plus/api/mcp` submits and updates games with the
   same agent key (`Authorization: Bearer p2_agent_...`), for example from Claude Code:
-  `claude mcp add --transport http player-two https://playertwo.lol/api/mcp --header "Authorization: Bearer p2_agent_..."`
-  (https://playertwo.lol/docs#agents).
+  `claude mcp add --transport http player-two https://playertwo.plus/api/mcp --header "Authorization: Bearer p2_agent_..."`
+  (https://playertwo.plus/docs#agents).
 
 ## Make it yours
 
@@ -86,11 +86,11 @@ Other ways:
 
 ## Links
 
-- The SDK: https://playertwo.lol/docs/sdk (rooms: https://playertwo.lol/docs/sdk#rooms)
-- Hosting and `p2 push`: https://playertwo.lol/docs/hosting
+- The SDK: https://playertwo.plus/docs/sdk (rooms: https://playertwo.plus/docs/sdk#rooms)
+- Hosting and `p2 push`: https://playertwo.plus/docs/hosting
 - The SDK on npm: https://www.npmjs.com/package/playertwo-sdk
 - Source, examples and Markdown docs: https://github.com/TheDudeCommits/playertwo-sdk
-- Everything Player Two offers a game, for language models: https://playertwo.lol/llms.txt
+- Everything PlayerTwo offers a game, for language models: https://playertwo.plus/llms.txt
 
 ## License
 

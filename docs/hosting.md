@@ -3,7 +3,7 @@
 A web game plays in Player Two's player either way. Hosted here, it gets its own address on `playertwo.cc` and needs
 no code changes. On your own site, your hosting stays yours and every update is live on Player Two at once. You choose
 when you submit the game, and can switch in your studio (its card, Where it plays). Live docs:
-https://playertwo.lol/docs/hosting.
+https://playertwo.plus/docs/hosting.
 
 ## The two ways
 
@@ -20,16 +20,16 @@ https://playertwo.lol/docs/hosting.
 **Your site, served through Player Two.** Turn on "Serve it through Player Two" and the game plays at
 `https://your-game.playertwo.cc`, each page read from your site as it is, with Player Two's SDK first in its head. Its
 rooms can run your code: push the room code alone with `node p2.mjs push dist --game your-game --room`.
-Docs: https://playertwo.lol/docs/hosting#follow and https://playertwo.lol/docs/hosting#room-code
+Docs: https://playertwo.plus/docs/hosting#follow and https://playertwo.plus/docs/hosting#room-code
 
 **Your own site, with Connect.** Your site plays in Player Two's player at its own address; add the SDK's script tag
 and turn on Player Two Connect for saves that follow players, trophies, a signed identity and Player Two's sign-in.
-Docs: https://playertwo.lol/docs/sdk/connect
+Docs: https://playertwo.plus/docs/sdk/connect
 
 ## What Player Two puts in a hosted page
 
 ```html
-<script src="https://playertwo.lol/sdk/v1.js" data-p2-auto data-game="your-game"></script>
+<script src="https://playertwo.plus/sdk/v1.js" data-p2-auto data-game="your-game"></script>
 ```
 
 If the game already loads the SDK and calls `PlayerTwo.init()`, nothing changes: it gets the same answer. Paths work
@@ -40,26 +40,26 @@ as on any server, root-absolute ones too. Your own servers (an API, a multiplaye
 
 A hosted game's localStorage and IndexedDB are copied to each player's cloud saves and put back before the game runs,
 on any device: up to 2 MB of each a player. Keys starting `p2_ignore` or `p2-ignore` stay on the device.
-Docs: https://playertwo.lol/docs/hosting#saves
+Docs: https://playertwo.plus/docs/hosting#saves
 
 ## Unity, Godot and SharedArrayBuffer
 
 Unity: export for WebGL and push the folder; `.br` and `.gz` files are sent with their encoding. Godot: export for
 the Web; Godot 4 with threads needs SharedArrayBuffer, which needs Cross-origin isolation turned on in your studio.
-Docs: https://playertwo.lol/docs/hosting#engines
+Docs: https://playertwo.plus/docs/hosting#engines
 
 ## Pushing a build
 
 ```
 # once: the tool (Node 20 or later), and an agent key from your studio
-curl -fsSLO https://playertwo.lol/cli/p2.mjs
+curl -fsSLO https://playertwo.plus/cli/p2.mjs
 # then, each time: the folder your engine exported
 P2_AGENT_KEY=p2_agent_... node p2.mjs push ./build --game your-game --version 1.4.0
 ```
 
 It sends only the files Player Two doesn't have yet, picks up where it left off if stopped, and makes the build live
 once every file has arrived. Players get it on their next page load. The game must be on Player Two first (submit it
-at https://playertwo.lol/submit). Flags and output: [cli.md](./cli.md).
+at https://playertwo.plus/submit). Flags and output: [cli.md](./cli.md).
 
 Your studio lists the game's builds, with Try it, Make live (roll back or forward) and Name it. An agent does the same
 with the MCP tools `list_builds`, `make_build_live` and `name_build`, or `GET`, `POST` and `PATCH`
@@ -70,7 +70,7 @@ with the MCP tools `list_builds`, `make_build_live` and `name_build`, or `GET`, 
 `p2.mjs` makes three calls, which your own scripts can make with an agent key:
 
 ```
-POST https://playertwo.lol/api/v1/agent/games/your-game/web
+POST https://playertwo.plus/api/v1/agent/games/your-game/web
 Authorization: Bearer p2_agent_...
 { "entry": "index.html", "version": "1.4.0",
   "files": [{ "path": "index.html", "size": 1841, "sha256": "9f2c...", "type": "text/html" }, ...] }
@@ -81,13 +81,13 @@ Authorization: Bearer p2_agent_...
 Then each listed file, as it is, to its `url` with its method and headers (the addresses last six hours). Last:
 
 ```
-POST https://playertwo.lol/api/v1/agent/games/your-game/web/6f1d0c9a2b7e4f3a8c5d1e0b/done
+POST https://playertwo.plus/api/v1/agent/games/your-game/web/6f1d0c9a2b7e4f3a8c5d1e0b/done
 200 { "live": true, "url": "https://your-game.playertwo.cc/", "version": "1.4.0" }
 409 { "code": "missing", "missing": ["path", ...] }
 422 { "code": "mismatch", "mismatched": ["path", ...] }
 ```
 
-Docs: https://playertwo.lol/docs/hosting#push-calls
+Docs: https://playertwo.plus/docs/hosting#push-calls
 
 ## From GitHub
 
@@ -125,17 +125,17 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && npm run build
-      - run: curl -fsSO https://playertwo.lol/cli/p2.mjs && node p2.mjs push ./dist --game your-game
+      - run: curl -fsSO https://playertwo.plus/cli/p2.mjs && node p2.mjs push ./dist --game your-game
         env: { P2_AGENT_KEY: "${{ secrets.P2_AGENT_KEY }}" }   # an agent key, as a repository secret
 ```
 
-A linked game can also take its downloads from the repository's releases. Docs: https://playertwo.lol/docs/hosting#github
+A linked game can also take its downloads from the repository's releases. Docs: https://playertwo.plus/docs/hosting#github
 
 ## A free trial
 
 A paid game played here can offer a free trial of 15 minutes to 2 hours (half an hour for a new game unless you
 choose otherwise). Player Two counts only the time it is open, closes the game when it is used up and offers Buy; what
-the player saved carries on if they buy it. Docs: https://playertwo.lol/docs/hosting#trial
+the player saved carries on if they buy it. Docs: https://playertwo.plus/docs/hosting#trial
 
 ## Limits
 
@@ -148,4 +148,4 @@ the player saved carries on if they buy it. Docs: https://playertwo.lol/docs/hos
 | One .html page | 10 MB |
 | A player's copy of localStorage, and of IndexedDB | 2 MB each |
 
-Docs: https://playertwo.lol/docs/hosting#limits
+Docs: https://playertwo.plus/docs/hosting#limits

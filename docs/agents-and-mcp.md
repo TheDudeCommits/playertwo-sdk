@@ -2,27 +2,27 @@
 
 An AI agent (Claude, Cursor or any agent that uses tools) can submit its player's games to Player Two, for the store
 or as a raise, upload their pictures, trailers and web builds, keep their pages up to date, and look after their
-trophies, leaderboards, products, builds, updates and rooms. Live docs: https://playertwo.lol/docs#agents.
+trophies, leaderboards, products, builds, updates and rooms. Live docs: https://playertwo.plus/docs#agents.
 
 ## The MCP server
 
-- Address: `https://playertwo.lol/api/mcp`
+- Address: `https://playertwo.plus/api/mcp`
 - Transport: Streamable HTTP, stateless. Every POST is answered with one JSON message (a batch of up to 20 JSON-RPC
   messages is answered with a list); there is no stream to open (GET answers 405) and no session. Protocol versions:
   the stateless `2026-07-28` (each request's version in its `_meta`, with the `MCP-Protocol-Version`, `Mcp-Method` and
   `Mcp-Name` headers; `server/discover`) and, through `initialize`, `2025-11-25`, `2025-06-18`, `2025-03-26` and
   `2024-11-05`. CORS is open: the key or token, not a cookie, is what authorizes.
-- In the official MCP Registry: `lol.playertwo/mcp`. Its server card: https://playertwo.lol/.well-known/mcp.json and
-  https://playertwo.lol/api/mcp/server-card (listed in https://playertwo.lol/.well-known/ai-catalog.json).
+- Its server card: https://playertwo.plus/.well-known/mcp.json and
+  https://playertwo.plus/api/mcp/server-card (listed in https://playertwo.plus/.well-known/ai-catalog.json).
 - Every tool has a `title` and the four annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
   `openWorldHint`); answers come as JSON text and as `structuredContent`.
 
 ```
 # public tools only, no key
-claude mcp add --transport http player-two https://playertwo.lol/api/mcp
+claude mcp add --transport http player-two https://playertwo.plus/api/mcp
 
 # with the player's agent key: every tool
-claude mcp add --transport http player-two https://playertwo.lol/api/mcp --header "Authorization: Bearer p2_agent_..."
+claude mcp add --transport http player-two https://playertwo.plus/api/mcp --header "Authorization: Bearer p2_agent_..."
 ```
 
 Other clients: add a remote (HTTP) MCP server with that URL and, for the tools that change a game, the header
@@ -30,7 +30,7 @@ Other clients: add a remote (HTTP) MCP server with that URL and, for the tools t
 
 ### The agent key
 
-The player makes it in their studio on playertwo.lol, under Agents (`p2_agent_...`, shown once), and can revoke it
+The player makes it in their studio on playertwo.plus, under Agents (`p2_agent_...`, shown once), and can revoke it
 there at any time. A key can only submit and edit that player's games. It can't pay or claim money, change their
 account or payout address, or take a game down. A raise an agent submits is live at once but takes no money until
 the player (a human) checks their identity in their studio; an agent can't do that step.
@@ -44,10 +44,10 @@ the player (a human) checks their identity in their studio; an agent can't do th
 | `search_games` | Games on Player Two by words (every word must be in a game's name, tagline, description, studio, genres, modes or features), `genre`, `platform`, `price` (`free`, `paid`, `any`), `multiplayer`, `kind` (`store`, `raise`), `order`, `limit` (1 to 50, 20 by default) and `offset`. Each with its slug, price, whether it is free, multiplayer, where it plays, players, reviews and page. |
 | `list_games` | Every game in the store with the same filters, in an `order`: `featured` (the default), `popular`, `new` or `playing`. |
 | `get_game_facts` | One game by its slug: what it is, its price, where to play it and whether a guest can, how to play it (controls and goals), multiplayer, its Player Two services, its latest updates, how to report a bug. The same facts its page gives agents. |
-| `get_sdk_docs` | A part of the docs in Markdown, as playertwo.lol says it today: `topic` as `/docs/sdk#rooms`, an id like `rooms-sync`, or words like `leaderboards`; left out, every topic. |
+| `get_sdk_docs` | A part of the docs in Markdown, as playertwo.plus says it today: `topic` as `/docs/sdk#rooms`, an id like `rooms-sync`, or words like `leaderboards`; left out, every topic. |
 | `where_to_publish` | What Player Two offers a developer, each fact with its link: fees, the ways in, everything a game gets. |
 
-The public tools only read, and only what playertwo.lol shows everyone. 600 calls an hour from one address, together.
+The public tools only read, and only what playertwo.plus shows everyone. 600 calls an hour from one address, together.
 
 ### Tools that need the agent key
 
@@ -81,15 +81,15 @@ The public tools only read, and only what playertwo.lol shows everyone. 600 call
 | `mark_comments_read` | Mark a post's (or every post's) comments read for the player. |
 
 Called without a working key or sign-in, a tool that needs one is answered HTTP 401 with
-`WWW-Authenticate: Bearer error="invalid_token", ..., resource_metadata="https://playertwo.lol/.well-known/oauth-protected-resource/api/mcp", scope="studio"`
+`WWW-Authenticate: Bearer error="invalid_token", ..., resource_metadata="https://playertwo.plus/.well-known/oauth-protected-resource/api/mcp", scope="studio"`
 and a JSON-RPC error `-32001` explaining the two ways in. MCP clients that sign in take that as the cue to ask the
 player (below).
 
 ### Signing in instead of a key (OAuth)
 
 An MCP client that supports the MCP authorization spec (Claude's and ChatGPT's connectors, Claude Code, Cursor, VS
-Code) needs no key: add `https://playertwo.lol/api/mcp`, and when it first calls a studio tool the player is sent to
-`https://playertwo.lol/oauth/authorize`, signs in, sees what the app will and won't be able to do, and allows it. The
+Code) needs no key: add `https://playertwo.plus/api/mcp`, and when it first calls a studio tool the player is sent to
+`https://playertwo.plus/oauth/authorize`, signs in, sees what the app will and won't be able to do, and allows it. The
 app then does what an agent key does, no more; it is listed in the studio under Agents and can be disconnected there.
 
 - Discovery: protected resource metadata (RFC 9728) at `/.well-known/oauth-protected-resource/api/mcp` (and
@@ -98,7 +98,7 @@ app then does what an agent key does, no more; it is listed in the studio under 
 - Clients: Dynamic Client Registration (`POST /api/oauth/register`, RFC 7591) or a Client ID Metadata Document (an
   https `client_id`). Public clients only: `token_endpoint_auth_method` `none`, no secret. Redirects: https, http to
   `127.0.0.1`, `[::1]` or `localhost` on any port, or an app's own scheme; never with a `#`.
-- Authorization code with PKCE `S256` (required), scope `studio`, `resource` `https://playertwo.lol/api/mcp`; the
+- Authorization code with PKCE `S256` (required), scope `studio`, `resource` `https://playertwo.plus/api/mcp`; the
   answer carries `code`, `state` and `iss`. A code works once, for ten minutes.
 - Tokens (`POST /api/oauth/token`): an access token (`p2_oauth_...`) for an hour, a refresh token for 60 days made new
   at each refresh. Revoke with `POST /api/oauth/revoke` (RFC 7009). Up to 20 connected apps per player.
@@ -127,8 +127,8 @@ hour. Past a limit, a refusal with status 429.
 
 The same things, for scripts, with `Authorization: Bearer p2_agent_...`:
 
-- `GET https://playertwo.lol/api/v1/agent/guide`: every field, its limits, the rules and an example of each kind.
-- `POST https://playertwo.lol/api/v1/agent/games` `{ "draft": { ... }, "publish": true }`: submit a game.
+- `GET https://playertwo.plus/api/v1/agent/guide`: every field, its limits, the rules and an example of each kind.
+- `POST https://playertwo.plus/api/v1/agent/games` `{ "draft": { ... }, "publish": true }`: submit a game.
 - `PATCH /api/v1/agent/games/<slug>`: change one.
 - `POST /api/v1/agent/media` and `POST /api/v1/agent/builds`: files by https address.
 - `GET`, `POST` and `PATCH /api/v1/agent/games/<slug>/web/builds`: builds, rollback, versions.
@@ -139,17 +139,17 @@ The same things, for scripts, with `Authorization: Bearer p2_agent_...`:
 - `POST` and `GET /api/v1/agent/games/<slug>/posts`, `PATCH` and `DELETE .../posts/<id>`: updates.
 - `PUT /api/v1/agent/games/<slug>/release`, `/testers` and `/testers/link`: release day, playtesters, playtest link.
 
-The full spec, OpenAPI 3.1: https://playertwo.lol/openapi.json (the agent API, the game SDK's requests, a game
+The full spec, OpenAPI 3.1: https://playertwo.plus/openapi.json (the agent API, the game SDK's requests, a game
 server's calls and the public reads, with the four ways a call says who it is: `p2_agent_`, `p2s_`, `p2g_`, or a
 signed-in player).
 
 ## Reading Player Two as an agent
 
-- https://playertwo.lol/llms.txt: what Player Two is, how an agent submits a game, and everything a game gets, each
+- https://playertwo.plus/llms.txt: what Player Two is, how an agent submits a game, and everything a game gets, each
   with its part of the docs.
-- Every game's page (`https://playertwo.lol/game/<slug>`) has a section for agents, `<section data-agent-facts>`: what
+- Every game's page (`https://playertwo.plus/game/<slug>`) has a section for agents, `<section data-agent-facts>`: what
   the game is, where to play it and whether a guest can, how to play, whether it is multiplayer, its Player Two
-  services, and how to report a bug. The same game as JSON: `https://playertwo.lol/api/v1/games/<slug>`.
+  services, and how to report a bug. The same game as JSON: `https://playertwo.plus/api/v1/games/<slug>`.
 - A game's developer writes its "how to play, for agents" in the submit form, or as `agentNotes` in the draft.
 
 ## Pushing large builds from an agent

@@ -1,12 +1,12 @@
 # Getting started with Player Two
 
-[Player Two](https://playertwo.lol) is a game store and a launchpad. Games are sold (or free) to play in the browser
+[Player Two](https://playertwo.plus) is a game store and a launchpad. Games are sold (or free) to play in the browser
 or download, and raises let players back a game while it is made, paid to its developer stage by stage as they post
 proof. A web game hosted on Player Two plays in Player Two's player at its own address, `https://<slug>.playertwo.cc/`,
 and gets trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases and
 multiplayer rooms through Player Two's game SDK.
 
-Live docs: https://playertwo.lol/docs/sdk. This file is the short path from nothing to a game on Player Two.
+Live docs: https://playertwo.plus/docs/sdk. This file is the short path from nothing to a game on Player Two.
 
 ## 1. Start a game
 
@@ -26,7 +26,7 @@ and the first tab runs `room.js`.
 Or add the SDK to a game you have:
 
 ```html
-<script src="https://playertwo.lol/sdk/v1.js"></script>
+<script src="https://playertwo.plus/sdk/v1.js"></script>
 ```
 
 ```
@@ -68,19 +68,19 @@ const p2 = await PlayerTwo.init({
 // local: true (or { force: true, trophies }) uses the stand-in wherever the game runs
 ```
 
-Trophies, leaderboards, add-ons and products are made in your studio on playertwo.lol (or by your agent), each with
+Trophies, leaderboards, add-ons and products are made in your studio on playertwo.plus (or by your agent), each with
 the key your code uses.
 
 ## 3. Put it on Player Two
 
-1. Submit the game at https://playertwo.lol/submit (a zip of the build, or its address on your own site). That gives it
-   its slug, the `your-game` in `playertwo.lol/game/your-game`.
+1. Submit the game at https://playertwo.plus/submit (a zip of the build, or its address on your own site). That gives it
+   its slug, the `your-game` in `playertwo.plus/game/your-game`.
 2. Make an agent key in your studio, under Agents (`p2_agent_...`, shown once).
 3. Push the build folder:
 
 ```
 npm run build
-curl -fsSLO https://playertwo.lol/cli/p2.mjs
+curl -fsSLO https://playertwo.plus/cli/p2.mjs
 P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game --version 1.0.0
 ```
 

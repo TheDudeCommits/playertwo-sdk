@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// npm create playertwo-game@latest my-game [-- --starter threejs] [-- --site https://playertwo.lol]
+// npm create playertwo-game@latest my-game [-- --starter threejs] [-- --site https://playertwo.plus]
 //
-// Starts a new game for Player Two from one of its starters, the same as `node p2.mjs new` (tools/cli/p2.mjs in Player
+// Starts a new game for PlayerTwo from one of its starters, the same as `node p2.mjs new` (tools/cli/p2.mjs in Player
 // Two's code; keep the two in step). It reads <site>/starters/<starter>/manifest.json, { name, files: [{ path, file?,
 // size, sha256 }] }, fetches each file (at `file` beside the manifest when given, else at `path`), checks its SHA-256,
 // and only once every one has arrived writes them under the folder, which must be new or empty. Node 20 or later,
@@ -11,12 +11,35 @@ import { lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-const VERSION = "0.1.1";
+const VERSION = "0.1.4";
 const LIMITS = { files: 200, bytes: 20 * 1024 ** 2 };
 const SKIP = new Set([".DS_Store", "Thumbs.db", "desktop.ini", ".git", ".svn", ".hg", "__MACOSX"]);
 
 const out = (s) => process.stdout.write(`${s}\n`);
 const stop = (s, code = 1) => { process.stderr.write(`${s}\n`); process.exit(code); };
+/* Where PlayerTwo is: --site or P2_SITE when given; otherwise the first of its addresses that answers, at the address
+   that answer names as the one it is live at now (its /api/v1/status `site`), so a move to another address is followed
+   without a new copy of this file or a flag. The address named must answer and name itself in turn. */
+const SITES = ["https://playertwo.plus"];
+const liveAt = async (s) => {
+  try {
+    const r = await fetch(`${s}/api/v1/status`, { signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => null);
+    return j && typeof j.site === "string" && /^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(j.site) ? j.site : s;
+  } catch { return null; }
+};
+async function siteOf(args) {
+  const given = (typeof args.site === "string" && args.site) || process.env.P2_SITE;
+  if (given) return String(given).replace(/\/+$/, "");
+  for (const s of SITES) {
+    const at = await liveAt(s);
+    if (!at) continue;
+    if (at === s || (await liveAt(at)) === at) return at;
+    return s;
+  }
+  stop(`PlayerTwo didn't answer at ${SITES.join(" or ")}. Try again in a moment, or name its address with --site.`);
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const safePath = (p) => typeof p === "string" && p.length <= 200 && p.split("/").every((s) => /^[A-Za-z0-9._-]+$/.test(s) && s !== "." && s !== ".." && !SKIP.has(s));
@@ -43,7 +66,7 @@ async function fetchBytes(url) {
       r = await fetch(url, { headers: { "user-agent": `create-playertwo-game/${VERSION}` } });
     } catch (e) {
       if (attempt < 4) { await sleep(800 * 2 ** attempt); continue; }
-      stop(`Player Two couldn't be reached at ${url}: ${e.message}`);
+      stop(`PlayerTwo couldn't be reached at ${url}: ${e.message}`);
     }
     if ((r.status >= 500 || r.status === 429) && attempt < 4) { await sleep(1000 * 2 ** attempt); continue; }
     if (r.status === 404) return null;
@@ -70,11 +93,11 @@ async function main() {
   const args = parse(process.argv.slice(2));
   if (args.help || args.h || args._[0] === "help") {
     out("npm create playertwo-game@latest <folder> [-- --starter threejs]");
-    out("Starts a new game for Player Two in <folder>. Starters: threejs (a small multiplayer game with rooms).");
+    out("Starts a new game for PlayerTwo in <folder>. Starters: threejs (a small multiplayer game with rooms).");
     return;
   }
   if (Number(process.versions.node.split(".")[0]) < 20) stop("This needs Node 20 or later.");
-  const site = String(args.site || process.env.P2_SITE || "https://playertwo.lol").replace(/\/+$/, "");
+  const site = await siteOf(args);
   const starter = String(args.starter || "threejs").toLowerCase();
   if (!/^[a-z0-9-]{1,40}$/.test(starter)) stop(`There is no starter called ${starter}.`);
   const dir = await folderName(args), root = resolve(dir);
@@ -84,7 +107,7 @@ async function main() {
 
   const base = `${site}/starters/${starter}/`;
   const raw = await fetchBytes(`${base}manifest.json`);
-  if (!raw) stop(`Player Two has no starter called ${starter} (${base}manifest.json isn't there).`);
+  if (!raw) stop(`PlayerTwo has no starter called ${starter} (${base}manifest.json isn't there).`);
   let m = null;
   try { m = JSON.parse(raw.toString("utf8")); } catch { stop(`The ${starter} starter's manifest isn't JSON.`); }
   const files = Array.isArray(m?.files) ? m.files : [];
@@ -134,10 +157,10 @@ async function main() {
   out("  npm install");
   out("  npm run dev           # open the address it prints in two tabs: each tab is a player");
   out("  npm run build");
-  out("  curl -O https://playertwo.lol/cli/p2.mjs");
+  out("  curl -O https://playertwo.plus/cli/p2.mjs");
   out("  P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game");
   out("");
-  out("Your game's address (your-game) comes from submitting it at https://playertwo.lol/submit, and the agent key from");
+  out("Your game's address (your-game) comes from submitting it at https://playertwo.plus/submit, and the agent key from");
   out(`your studio, under Agents. The rest is in ${here === "." ? "" : `${here}/`}README.md.`);
 }
 

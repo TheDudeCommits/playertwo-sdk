@@ -6,7 +6,7 @@
 | An in-game purchase (`p2.store.buy` products and `p2.store.pay` charges) | 20% | 80%, less the backers' share if the game raised with a share of its sales |
 | A raise, each stage as it is paid out | 5% | 95% of that stage |
 
-Live docs: https://playertwo.lol/docs#money and https://playertwo.lol/docs/sdk#store-money.
+Live docs: https://playertwo.plus/docs#money and https://playertwo.plus/docs/sdk#store-money.
 
 ## A sale
 
@@ -24,7 +24,7 @@ Player Two keeps 20%. A $4.99 charge: $0.998 to Player Two, $3.992 to the develo
 Raised money is paid to the developer one stage at a time, once that stage is shown to be done (proof, a time for
 backers to object, and a vote when they do). Player Two keeps 5% of each stage as it is paid out: a $10,000 raise whose
 first stage is worth 30% pays $3,000 for that stage, $150 to Player Two and $2,850 to the developer. Refunds carry no
-fee. Docs: https://playertwo.lol/docs#stages
+fee. Docs: https://playertwo.plus/docs#stages
 
 ## How money moves
 
@@ -33,7 +33,7 @@ purchases build up what a studio is owed; the developer claims it from their stu
 it is paid to the studio's payout address (their own Player Two balance unless they change it), as USDC on Base. For
 now every payout is reviewed by a Player Two admin before it is sent. No payout goes to a studio until its
 developer's identity check is approved, and a studio's payouts are held for 2 days after its payout address changes.
-Docs: https://playertwo.lol/docs#money-payouts
+Docs: https://playertwo.plus/docs#money-payouts
 
 ## Limits of a game and a raise
 

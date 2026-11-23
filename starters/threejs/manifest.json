@@ -5,18 +5,18 @@
   "files": [
     {
       "path": "index.html",
-      "size": 4653,
-      "sha256": "d6c5b8505dc26d586e2288e5de9a8df51fcebfdd02e777bb356867d638c59bf1"
+      "size": 4652,
+      "sha256": "48c50b2c3b51f7d30e55b43e5af38814ab36f0dc488fae73a23459b8e098fe5e"
     },
     {
       "path": "src/main.js",
-      "size": 22756,
-      "sha256": "e99ce771672a34417789f2a800250b22127bbf1cbfb171abf1f7f9b1d5c963f7"
+      "size": 22750,
+      "sha256": "6bf70d2dd4c9012db5dd2f7d4fb4b64c960e4c9dca7929dcda7ff5a8709134ad"
     },
     {
       "path": "room.js",
-      "size": 5784,
-      "sha256": "195ddf836586404d12ad44e5f35935e9110f08e5341346e8233c2c1af585d879"
+      "size": 5783,
+      "sha256": "0d841ab3806125129263a0715366da65c23a8f79dd709567c21ff55521a1656d"
     },
     {
       "path": "package.json",
@@ -25,13 +25,13 @@
     },
     {
       "path": "vite.config.js",
-      "size": 713,
-      "sha256": "3336c07d3b96c2269d3f4cd4f0b2ac96c5fa8a91bcc9c7f555ebd129e03b3274"
+      "size": 712,
+      "sha256": "77c0aee9e42fae7cacc0b95e53f75e2a1154882e7416278df0e8585be08474a1"
     },
     {
       "path": "README.md",
-      "size": 5357,
-      "sha256": "3004fb4a3ae68a4d4d426ee902c376b974c01332211d46455a6506ba02e0a3ff"
+      "size": 5353,
+      "sha256": "b4f67c0c53b978f4ea7b60a4fbe7c0395f8b13db539b9864a22bdc7a2058c00d"
     },
     {
       "path": ".gitignore",

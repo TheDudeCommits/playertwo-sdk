@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 
-/* room.js is the room's server half: Player Two runs it from the root of the build you push, so it goes into dist/ as
+/* room.js is the room's server half: PlayerTwo runs it from the root of the build you push, so it goes into dist/ as
    it is, never bundled into the page. (npm run dev serves it at /room.js already, where the SDK's stand-in finds it.) */
 const roomJs = {
   name: "player-two-room-js",
