@@ -209,7 +209,7 @@ export interface Product {
   name: string;
   about: string;
   /** Its picture, when its studio gave it one: an https address in PlayerTwo's file store. PlayerTwo's card shows it
-      beside the name; use it in your own shop too. */
+      big, over the name; use it in your own shop too. */
   picture?: string;
   /** In US dollars. */
   price: number;
@@ -220,6 +220,31 @@ export interface Product {
   owned: boolean;
   /** A consumable's: how many the player has. */
   count?: number;
+  /** How many players own it ("Owned by N players"): tests not counted; a pack's buyers; a consumable's, everyone who
+      ever bought it. Up to 30 seconds behind. */
+  owners: number;
+  /** Its on-sale dates (ms), or null: outside them it's off sale by itself (its owners keep it). Read your season clock
+      from these. */
+  onSaleFrom: number | null;
+  onSaleUntil: number | null;
+  /** Listed by list({ coming: true }) before its on-sale date: never buyable (buy rejects "not-yet"). */
+  coming?: boolean;
+  /** A pack's: sold only to a player who owns none of its pieces (buy rejects "owns-piece"). */
+  noneOwned?: boolean;
+}
+
+/** Where the player stands with the game (p2.store.access; docs: /docs/sdk#store-access). Every state but "none" may
+    buy in the game, and what they buy stays theirs. */
+export interface Access {
+  /** owned: they own it. free-game: it costs nothing. free-period: a paid game played free for a while (never owning
+      it). test: its team and testers. none: no-game. */
+  state: "owned" | "free-game" | "free-period" | "test" | "none";
+  /** A free period by sale: when it ends (ms). */
+  until: number | null;
+  /** A free period by trial: seconds of play left. */
+  left?: number;
+  /** What the free period is: the game's free-to-play sale, or the player's own free trial. */
+  via?: "sale" | "trial";
 }
 
 /** What the player has of the game's products (a consumable: how many). */
@@ -243,8 +268,9 @@ export type Bought =
 export type Paid =
   | {
       ok: true;
-      /** `ref`: your own reference for it, as your server gave it. */
-      charge: { id: string; name: string; ref: string | null };
+      /** `ref`: your own reference for it, as your server gave it. `number`: its place among the charges paid with
+          that ref (1 for the first; null for a test, or with no ref), for "#12 of Season 1". */
+      charge: { id: string; name: string; ref: string | null; number: number | null };
       /** What was paid, in US dollars (0 for a test). */
       amount: number;
       /** A JWT typed "p2-buy" (kind "charge", key the charge's id), RS256 with PlayerTwo's keys, for your own server: an hour. */
@@ -259,14 +285,22 @@ export type Paid =
 export type SignUpAnswer = { ok: true; card?: true; local?: true } | { ok: false; reason: "cancelled" };
 
 export interface Store {
-  /** Each product on sale, with what the player has of it. */
-  list(): Promise<Product[]>;
+  /** Each product on sale, with what the player has of it; { coming: true } lists those whose on-sale date is ahead
+      too, each coming: true and never buyable. */
+  list(options?: { coming?: boolean }): Promise<Product[]>;
   /** What the player has. */
   owned(): Promise<Holding[]>;
+  /** Where the player stands with the game: owned, a free game, a free period (with its end), a test, or none. */
+  access(): Promise<Access>;
+  /** How many of your charges were paid with each ref (a ref ending in * counts every ref starting so): { [ref]: n }.
+      Tests not counted. */
+  sold(refs: string[] | string): Promise<Record<string, number>>;
   /** Asks PlayerTwo to sell one: its own step, outside the game's frame, where the player says yes. Rejects with code
       "no-store" where it can't (outside PlayerTwo's player on the web), "busy" (its sheet is open already),
-      "unknown-product", "owned" (a skin, item or mod they have), "no-game" (they don't have the game yet), "guest" or
-      "offline". */
+      "unknown-product" (nothing on sale by that key: retired, or past its on-sale end), "not-yet" (before its on-sale
+      start; from: when, ms), "owned" (a skin, item or mod they have), "pack-owned" (a pack whose pieces are all theirs),
+      "owns-piece" (a pack sold to players who own none of it; owned: the keys), "no-game" (they may not buy in it: see
+      access()), "guest" or "offline". */
   buy(key: string): Promise<Bought>;
   /** Asks the player to pay a charge your server made (POST /api/v1/sdk/server/store/charges, your game's key): its
       name and price on PlayerTwo's card, paid once; one paid already answers its receipt again. Rejects with code

@@ -42,7 +42,14 @@ export interface Player {
   ping: number | null;
   /** How much their round trip varies, in ms (null until known). */
   jitter: number | null;
+  /** (r29) What they own of the game's store, read from PlayerTwo as they take their seat in a room of a game that
+      sells, and again when they buy in the room (onOwned); null when the game sells nothing or it couldn't be read. */
+  owned: Owned | null;
 }
+
+/** What a player owns of the game's store (r29): the keys of the products they own (a consumable while they have
+    some), a consumable's count by key, and the refs of the charges they paid. */
+export interface Owned { products: string[]; counts: Record<string, number>; refs: string[] }
 
 /** What room.js is handed: the room it runs for. `D` is what you keep in room.data. */
 /** A physics body room.objects.set takes as it is: Rapier's (translation() and rotation()), or one with a position and
@@ -57,6 +64,10 @@ export interface Room<D extends object = Record<string, any>> {
   readonly id: string;
   /** Who is here. */
   readonly players: readonly Player[];
+  /** (r29) What a player owns of the game's store (player.owned), or null. */
+  owned(id: string): Owned | null;
+  /** (r29) Whether a player owns a product (by its key) or paid a charge with that ref: refuse a look they don't own. */
+  owns(id: string, keyOrRef: string): boolean;
   /** One of them, or null. */
   player(id: string): Player | null;
   /** A message to every page in the room, or to `to` (an id, or a list). Pages hear it with room.on("message:<type>"). */
@@ -167,6 +178,8 @@ export interface RoomScript<D extends object = Record<string, any>> {
   /** `inputs`: in an input-run room (its pages send room.inputs), each player's input for this step, by id (none when
       theirs didn't come in time); dt is then always 1 / tickRate, the steps kept to real time. */
   onTick?(room: Room<D>, dt: number, inputs: Record<string, any>): void;
+  /** (r29) What a player owns changed while they're here: they bought something in the game. */
+  onOwned?(room: Room<D>, player: Player, owned: Owned | null): void;
 }
 
 /** Types every hook at once: answers `script` as it is. */

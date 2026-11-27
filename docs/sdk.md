@@ -111,10 +111,13 @@ More of the game sold on its own on the game's page (a map, a chapter). Docs: ht
 ### In-game purchases
 
 ```ts
-p2.store.list(): Promise<Product[]>      // { key, kind, name, about, price, qty?, contents?, owned, count? }
+p2.store.list({ coming? }): Promise<Product[]>   // { key, kind, name, about, price, picture?, qty?, contents?, owned, count?,
+                                                 //   owners, onSaleFrom, onSaleUntil, coming?, noneOwned? }
 p2.store.owned(): Promise<{ key, kind, count?, test? }[]>
+p2.store.access(): Promise<{ state: "owned" | "free-game" | "free-period" | "test" | "none", until, left?, via? }>
+p2.store.sold(refs: string[] | string): Promise<Record<string, number>>
 p2.store.buy(key: string): Promise<{ ok: true, product, count?, receipt, exp, test } | { ok: false, reason: "cancelled" }>
-p2.store.pay(charge: string): Promise<{ ok: true, charge: { id, name, ref }, amount, receipt, exp, test } | { ok: false, reason: "cancelled" }>
+p2.store.pay(charge: string): Promise<{ ok: true, charge: { id, name, ref, number }, amount, receipt, exp, test } | { ok: false, reason: "cancelled" }>
 ```
 
 See [purchases.md](./purchases.md). Docs: https://playertwo.plus/docs/sdk#purchases

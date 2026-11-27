@@ -74,7 +74,7 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | Stats | `p2.stats.get()`, `.get(key)`, `.set(key, n)`, `.add(key, n?)` | [call-stats](https://playertwo.plus/docs/sdk#call-stats) |
 | Cloud saves (8 slots, 1 MB each) | `p2.saves.list()`, `.get(slot)`, `.put(slot, data, { version })`, `.delete(slot)` | [call-saves](https://playertwo.plus/docs/sdk#call-saves) |
 | Add-ons (sold on the game's page) | `p2.addons.list()`, `p2.addons.has(key)` | [addons](https://playertwo.plus/docs/sdk#addons) |
-| In-game purchases | `p2.store.list()`, `.owned()`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
+| In-game purchases | `p2.store.list({ coming })`, `.owned()`, `.access()`, `.sold(refs)`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
 | Donations to you | `p2.donate.available()`, `.open()`, `.button({ corner, parent })` | [donate](https://playertwo.plus/docs/sdk#donate) |
 | Moments to share, on your results screen | `p2.moments.offer()` | [moments](https://playertwo.plus/docs/sdk#moments) |
 | Presence | `p2.presence.set(line, { join })` | [call-presence](https://playertwo.plus/docs/sdk#call-presence) |
@@ -98,6 +98,7 @@ Multiplayer, through `p2.rooms`:
 | Smooth movement | `room.sync(object, options)` | [rooms-sync](https://playertwo.plus/docs/sdk#rooms-sync) |
 | Ping, stats, the room's clock | `room.ping()`, `room.stats()`, `room.now()` | [rooms-fast](https://playertwo.plus/docs/sdk#rooms-fast) |
 | Your server code (`room.js`) | see below | [rooms-scripted](https://playertwo.plus/docs/sdk#rooms-scripted) |
+| What each player owns of your store, in `room.js` | `player.owned`, `room.owned(id)`, `room.owns(id, keyOrRef)`, `onOwned` | [rooms-scripted](https://playertwo.plus/docs/sdk#rooms-scripted) |
 | Input-run rooms (client prediction, corrected by the server's state) | `room.inputs({ state, input, step })` | [rooms-inputs](https://playertwo.plus/docs/sdk#rooms-inputs) |
 | Corrections and lag-compensated hits | `onSync`, `room.correct`, `room.past` (room.js); `sync.seen(id)` | [rooms-corrections](https://playertwo.plus/docs/sdk#rooms-corrections) |
 | Server-moved objects | `room.objects()` (page), `room.objects.set` (room.js) | [rooms-objects](https://playertwo.plus/docs/sdk#rooms-objects) |
@@ -194,11 +195,24 @@ Using the script tag and only want the types of the global `PlayerTwo`? Add `"ty
 
 Two ways, and a game can use both: products you make in your studio (`p2.store.buy(key)`), or charges your own server
 makes at its own prices with your game key (`p2.store.pay(chargeId)`). PlayerTwo's own card takes the player's yes
-and the payment from their PlayerTwo balance (USDC on Base). You get 80% of every in-game purchase, PlayerTwo keeps
+and the payment from their PlayerTwo balance (one balance, added by card, PayPal or stablecoins), showing the piece's
+picture big when you give one. You get 80% of every in-game purchase, PlayerTwo keeps
 20% (less your backers' share if your game raised with a share of its sales). Add-ons sold on the game's page are split
 as its sales are: PlayerTwo keeps 20%. Every purchase gives your game a signed receipt (a JWT typed `p2-buy`, RS256,
-keys at https://playertwo.plus/.well-known/p2-keys.json) and your studio's webhooks a `purchase` event. Docs:
-https://playertwo.plus/docs/sdk#purchases.
+keys at https://playertwo.plus/.well-known/p2-keys.json) and your studio's webhooks a `purchase` event.
+
+- **Who may buy:** `p2.store.access()` says where the player stands: `owned`, `free-game`, `free-period` (a paid game
+  played free for a while, with `until`), `test` or `none`. Every state but `none` may buy in the game, and what they
+  buy stays theirs.
+- **Counts:** each product's `owners` ("Owned by N players"), and `p2.store.sold(refs)`: how many of your charges were
+  paid with each ref. A paid charge carries its `number` among them, for "#12 of Season 1".
+- **Seasons:** a product's `onSaleFrom` and `onSaleUntil` take it on and off sale by themselves, and its owners keep it.
+  `p2.store.list({ coming: true })` lists the ones not on sale yet, `coming: true`, never buyable.
+- **Packs:** a pack can be sold only to a player who owns none of its pieces (`noneOwned`).
+- **In a room:** each player's `owned` arrives as they take their seat and again when they buy (`onOwned`);
+  `room.owns(id, keyOrRef)` refuses a look they don't own.
+
+Docs: https://playertwo.plus/docs/sdk#purchases and https://playertwo.plus/docs/sdk#store-access.
 
 ## Donations
 

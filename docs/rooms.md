@@ -290,3 +290,10 @@ Read-only, 60 a minute. Docs: https://playertwo.plus/docs/sdk#rooms-stats
 | room.score, room.trophy | 500 waiting a room, sent a hundred at a time; 3,000 a minute a game |
 
 Docs: https://playertwo.plus/docs/sdk#rooms-limits
+
+## What each player owns of your store
+
+In a game that sells, every player your `room.js` sees carries `player.owned` (`{ products, counts, refs }`), read as
+they take their seat and again when they buy in the room (`onOwned`). `room.owned(id)` and `room.owns(id, keyOrRef)`
+read it with no call out, so a room can refuse a look a player doesn't own (rooms r29). Docs:
+https://playertwo.plus/docs/sdk#rooms-scripted
