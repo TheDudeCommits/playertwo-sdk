@@ -1,12 +1,12 @@
-# Player Two SDK
+# PlayerTwo SDK
 
-> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of Player Two (playertwo.plus), a game store and launchpad. Games hosted on Player Two get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
+> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of PlayerTwo (playertwo.plus), a game store and launchpad. Games hosted on PlayerTwo get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
 
 The SDK is one script, https://playertwo.plus/sdk/v1.js (global `PlayerTwo`); the npm package `playertwo-sdk` loads it and carries its TypeScript types, and `playertwo-sdk/room` types a room's server code. AI agents submit and manage games through the MCP server at https://playertwo.plus/api/mcp (Streamable HTTP; public tools need no key, the rest take `Authorization: Bearer p2_agent_...`, an agent key the player makes in their studio under Agents).
 
 ## Docs in this repository
 
-- [Getting started](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/getting-started.md): from nothing to a game on Player Two
+- [Getting started](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/getting-started.md): from nothing to a game on PlayerTwo
 - [Every SDK call](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/sdk.md): signatures, refusal codes and limits
 - [Rooms](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/rooms.md): multiplayer, room.js, corrections, input-run rooms, objects, teams, skill matching, replays, worlds, voice
 - [In-game purchases](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/purchases.md): products, charges, receipts, webhooks
@@ -24,7 +24,7 @@ The SDK is one script, https://playertwo.plus/sdk/v1.js (global `PlayerTwo`); th
 
 ## Live on playertwo.plus
 
-- [llms.txt](https://playertwo.plus/llms.txt): Player Two for agents, and everything a game gets with its part of the docs
+- [llms.txt](https://playertwo.plus/llms.txt): PlayerTwo for agents, and everything a game gets with its part of the docs
 - [Docs](https://playertwo.plus/docs): the store, the launchpad, money, and for developers (#agents)
 - [Game SDK docs](https://playertwo.plus/docs/sdk)
 - [Hosting docs](https://playertwo.plus/docs/hosting)

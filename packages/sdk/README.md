@@ -1,8 +1,8 @@
 # playertwo-sdk
 
 The game SDK for [PlayerTwo](https://playertwo.plus), with TypeScript types. Trophies, XP and levels, stats,
-leaderboards, cloud saves, presence, invites, add-ons, in-game purchases, donations to you, the player's avatar, travel
-between games, and multiplayer rooms with no server of your own (voice chat, worlds, replays and your own server code in `room.js`
+leaderboards, cloud saves, presence, invites, add-ons, in-game purchases, donations to you, moments to share, the
+player's avatar, travel between games, and multiplayer rooms with no server of your own (voice chat, worlds, replays and your own server code in `room.js`
 included).
 
 PlayerTwo is a game store and a launchpad. Games are sold (or free) to play in the browser or download, and raises
@@ -76,6 +76,7 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | Add-ons (sold on the game's page) | `p2.addons.list()`, `p2.addons.has(key)` | [addons](https://playertwo.plus/docs/sdk#addons) |
 | In-game purchases | `p2.store.list()`, `.owned()`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
 | Donations to you | `p2.donate.available()`, `.open()`, `.button({ corner, parent })` | [donate](https://playertwo.plus/docs/sdk#donate) |
+| Moments to share, on your results screen | `p2.moments.offer()` | [moments](https://playertwo.plus/docs/sdk#moments) |
 | Presence | `p2.presence.set(line, { join })` | [call-presence](https://playertwo.plus/docs/sdk#call-presence) |
 | Identity and invites | `p2.identity()`, `p2.invite(params)`, `p2.params` | [call-identity](https://playertwo.plus/docs/sdk#call-identity) |
 | Loading and play events | `p2.loading.done()`, `p2.gameplay.start()`, `.stop()` | [call-gameplay](https://playertwo.plus/docs/sdk#call-gameplay) |
@@ -111,7 +112,7 @@ Multiplayer, through `p2.rooms`:
 | A bad connection, on purpose | `p2.rooms.simulate({ lag, jitter, loss })` or `?p2-net=150,30,0.02` | [rooms-simulate](https://playertwo.plus/docs/sdk#rooms-simulate) |
 
 Rooms are 1 to 64 players (256 in an area of a world) and are for games hosted on PlayerTwo (a build you push, or
-your own site served through PlayerTwo). A release never mixes versions in a room. All limits:
+a game already played from its own site that PlayerTwo serves). A release never mixes versions in a room. All limits:
 https://playertwo.plus/docs/sdk#rooms-limits.
 
 ## A room's server: `playertwo-sdk/room`
@@ -205,7 +206,9 @@ Players can donate to your studio for your game, even while it's free. Turn dona
 Donations) and pick their one place: your game's PlayerTwo page (PlayerTwo's card, in your words, colour and picture),
 or inside the game. Inside the game, your own button calls `p2.donate.open()` to open PlayerTwo's donation sheet, or
 `p2.donate.button()` puts PlayerTwo's pixel-heart "Support the dev" button in a corner (or inside an element of yours);
-`p2.donate.available()` says whether donations are on inside the game. The entire donation, minus the transaction fees,
+`p2.donate.available()` says whether donations are on inside the game. A press of the player's opens the sheet at once,
+however soon after the last (call `open()` within a second of it); asked without one, it opens at most once every two
+minutes (`too-soon`). The entire donation, minus the transaction fees,
 goes to your studio: PlayerTwo takes no cut. A donation buys nothing in the game, and the game never learns who gave
 or how much, so it never belongs in your shop. Docs: https://playertwo.plus/docs/sdk#donate.
 
@@ -214,15 +217,19 @@ or how much, so it never belongs in your shop. Docs: https://playertwo.plus/docs
 A game key (`p2g_...`, made in your studio) lets your server check a session or a signed identity from
 `p2.identity()`, give server-only trophies, post to trusted leaderboards, read add-ons, make and check charges, use up
 consumables and report matches, under `https://playertwo.plus/api/v1/sdk/server/...`. Docs:
-https://playertwo.plus/docs/sdk#server and https://playertwo.plus/docs/sdk/connect (a game played on its own site).
+https://playertwo.plus/docs/sdk#server and https://playertwo.plus/docs/sdk/connect (a game already played on its own
+site).
 
 ## Putting it on PlayerTwo
 
 A whole game to start from: `npm create playertwo-game@latest my-game` (a small multiplayer Three.js game with rooms
 and `room.js`, see [create-playertwo-game](https://www.npmjs.com/package/create-playertwo-game)).
 
-1. Submit the game at https://playertwo.plus/submit (that gives it its address, `your-game`).
-2. Make an agent key in your studio, under Agents.
+1. Submit the game at https://playertwo.plus/submit with its web build: a zip of its folder (up to 5 GB unpacked,
+   20,000 files, 512 MB a file), sent from your browser a file at a time, or one .html page. That gives it its
+   address, `your-game`. Playing from your own site is closed to new games.
+2. Each update goes up the same way (a zip, from its page's editor in your studio), or pushed: make an agent key in your
+   studio, under Agents.
 3. Push the build:
 
 ```

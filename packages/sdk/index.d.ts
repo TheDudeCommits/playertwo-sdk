@@ -278,15 +278,28 @@ export interface Store {
 /** What p2.donate.open() answers: the sheet was shown (never how much, nor whether anything was given), or why not. */
 export type DonateShown = { shown: true; local?: true } | { shown: false; reason: "off" | "placement" | "too-soon" };
 
+/** Moments to share (p2.moments; docs: /docs/sdk#moments): the player's best moment of this session, which PlayerTwo
+    picks from what the game already sent it (a new best, a rare trophy, a level, the hours), offered on the game's own
+    results screen. */
+export interface Moments {
+  /** Call it once your results screen is showing, never during play. When the session did something worth sharing,
+      PlayerTwo's share sheet opens over the game and this resolves once it closes ({ offered: true, shared }); otherwise
+      (nothing worth it, offers turned off, a guest, a test, outside PlayerTwo's player, a second ask this session) it
+      resolves { offered: false, shared: false } at once. Never rejects. One ask a session: offered here, closing the game
+      asks nothing more. */
+  offer(): Promise<{ offered: boolean; shared: boolean }>;
+}
+
 /** Donations to the game's developer (p2.donate; docs: /docs/sdk#donate), when its studio put them inside the game (its
     one place: the game or its PlayerTwo page). The entire donation, minus the transaction fees, goes to the studio; PlayerTwo takes
     nothing. A donation buys nothing in the game, and the game never learns of one. */
 export interface Donate {
   /** Whether the game takes donations inside itself now. */
   available(): Promise<boolean>;
-  /** Opens PlayerTwo's donation sheet over the game (from the player's press on your own button). At most once every
-      two minutes. Rejects with code "no-donate" outside PlayerTwo's player on the web, "busy" while another of its
-      sheets is open. */
+  /** Opens PlayerTwo's donation sheet over the game (from the player's press on your own button). A press opens it at
+      once, however soon after the last (call it within a second of the press: the browser's navigator.userActivation is
+      sent with it); without one, at most once every two minutes ("too-soon"). Rejects with code "no-donate" outside
+      PlayerTwo's player on the web, "busy" while another of its sheets is open. */
   open(): Promise<DonateShown>;
   /** PlayerTwo's own Donate button (a pixel heart, "Support the dev"), for a game that draws none: in a corner of the
       page, or inside an element of yours. Shown only while the game takes donations inside itself; null otherwise. */
@@ -728,9 +741,10 @@ export interface Avatar {
 export interface Item {
   key: string;
   name: string;
-  kind: "skin" | "avatar" | "wear" | "emote" | "effect";
+  kind: "skin" | "avatar" | "wear" | "emote" | "effect" | "frame";
   tier: "common" | "rare" | "epic" | "legendary" | "mythic" | "divine";
-  /** Where it goes: head, face, neck or back for a wearable; skin, avatar or effect; none for an emote. */
+  /** Where it goes: head, face, neck or back for a wearable; skin, avatar, effect or frame (what the moments a player
+      shares on PlayerTwo wear, earned, never sold: "crew-frame"); none for an emote. */
   slot: string | null;
   /** Whether the player has it on. */
   worn: boolean;
@@ -843,6 +857,7 @@ export interface P2 {
   store: Store;
   /** Donations to the game's developer, when its studio put them inside the game. */
   donate: Donate;
+  moments: Moments;
   stats: Stats;
   scores: Scores;
   saves: Saves;

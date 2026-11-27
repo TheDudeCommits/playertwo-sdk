@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "lol.playertwo/mcp",
-  "title": "Player Two",
-  "description": "Find browser games on Player Two, read its game SDK docs, and run your game studio there.",
+  "title": "PlayerTwo",
+  "description": "Find browser games on PlayerTwo, read its game SDK docs, and run your game studio there.",
   "version": "1.1.0",
   "websiteUrl": "https://playertwo.plus",
   "repository": {

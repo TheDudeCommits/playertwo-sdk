@@ -16,7 +16,7 @@ npx serve .          # or: python3 -m http.server 8000
 Open it at `http://localhost:...`. The SDK's stand-in answers every call from memory, so it works with no account. The
 `local` option tells the stand-in which trophies exist.
 
-## On Player Two
+## On PlayerTwo
 
 1. In your studio, on your game's card, make the trophy `ten-clicks` (Trophies) and the leaderboard `ten-clicks-time`
    (lower is better, a time in milliseconds).

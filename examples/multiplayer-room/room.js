@@ -1,6 +1,6 @@
 // @ts-check
 /*
- * room.js: this game's server half. Player Two runs one copy of it for each room, on its own servers (on localhost,
+ * room.js: this game's server half. PlayerTwo runs one copy of it for each room, on its own servers (on localhost,
  * the SDK's stand-in runs it in the first tab). In a room with a room.js, the pages' messages come here and only this
  * file writes the shared state.
  */

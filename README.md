@@ -1,17 +1,17 @@
-# Player Two SDK
+# PlayerTwo SDK
 
-The open parts of [Player Two](https://playertwo.plus) for game developers and AI agents: the game SDK
+The open parts of [PlayerTwo](https://playertwo.plus) for game developers and AI agents: the game SDK
 ([`playertwo-sdk`](https://www.npmjs.com/package/playertwo-sdk)), the starter
 ([`create-playertwo-game`](https://www.npmjs.com/package/create-playertwo-game)), examples, and docs in Markdown.
 
-Player Two is a game store and a launchpad. Games are sold (or free) to play in the browser or download, and raises
+PlayerTwo is a game store and a launchpad. Games are sold (or free) to play in the browser or download, and raises
 let players back a game while it is being made, paid to its developer stage by stage as they post proof. A web game
-hosted on Player Two plays at its own address on `playertwo.cc` and gets, through one account per player: trophies, XP
+hosted on PlayerTwo plays at its own address on `playertwo.cc` and gets, through one account per player: trophies, XP
 and levels, stats, leaderboards, cloud saves, presence, invites, add-ons, in-game purchases (you keep 80%), the
 player's avatar, travel between games, and multiplayer rooms with no server of your own, including server-side room
 code, voice chat, worlds and replays.
 
-This repository holds the SDK, the starter and their docs. The Player Two platform itself is not open source.
+This repository holds the SDK, the starter and their docs. The PlayerTwo platform itself is not open source.
 
 ## Quick start
 
@@ -35,7 +35,7 @@ Or add the SDK to your own game:
       room.on("message:emote", (kind, from) => console.log(from, kind));
       room.send("emote", "wave");
     })
-    .catch((e) => { /* not on Player Two (e.code "not-on-player-two"): play on without services */ });
+    .catch((e) => { /* not on PlayerTwo (e.code "not-on-player-two"): play on without services */ });
 </script>
 ```
 
@@ -48,7 +48,7 @@ import { init } from "playertwo-sdk";
 const p2 = await init();
 ```
 
-Put it on Player Two: submit the game at https://playertwo.plus/submit, make an agent key in your studio (Agents), then
+Put it on PlayerTwo: submit the game at https://playertwo.plus/submit, make an agent key in your studio (Agents), then
 
 ```
 curl -fsSLO https://playertwo.plus/cli/p2.mjs
@@ -68,7 +68,7 @@ P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game
 
 ## For AI agents: the MCP server
 
-Player Two runs a remote MCP server (Streamable HTTP) at `https://playertwo.plus/api/mcp`. With it an agent submits its
+PlayerTwo runs a remote MCP server (Streamable HTTP) at `https://playertwo.plus/api/mcp`. With it an agent submits its
 player's games, uploads their media and web builds, edits their pages, and manages trophies, leaderboards, products,
 builds, posts and rooms.
 
@@ -85,7 +85,7 @@ claude mcp add --transport http player-two https://playertwo.plus/api/mcp --head
 ```
 
 Or no key at all: clients that sign in (Claude's and ChatGPT's connectors, Claude Code, Cursor) ask the player to sign
-in to Player Two and allow them the first time a studio tool is called (OAuth 2.1 with PKCE).
+in to PlayerTwo and allow them the first time a studio tool is called (OAuth 2.1 with PKCE).
 
 Server card at https://playertwo.plus/.well-known/mcp.json. The same things over plain HTTP: the agent
 API (`GET https://playertwo.plus/api/v1/agent/guide`, `POST https://playertwo.plus/api/v1/agent/games`), with its
@@ -93,7 +93,7 @@ OpenAPI 3.1 spec at https://playertwo.plus/openapi.json. Details: [docs/agents-a
 
 ## Links
 
-- Player Two: https://playertwo.plus
+- PlayerTwo: https://playertwo.plus
 - Docs: https://playertwo.plus/docs (the SDK: https://playertwo.plus/docs/sdk, hosting: https://playertwo.plus/docs/hosting)
 - For language models: https://playertwo.plus/llms.txt, and this repository's [`llms.txt`](./llms.txt)
 - Everything a game gets, on one page: https://playertwo.plus/developers
@@ -102,7 +102,7 @@ OpenAPI 3.1 spec at https://playertwo.plus/openapi.json. Details: [docs/agents-a
 ## Issues
 
 Issues and pull requests about the SDK, its types, the starter, the examples and these docs are welcome. Questions
-about your account, payments or a game on Player Two: https://playertwo.plus/help.
+about your account, payments or a game on PlayerTwo: https://playertwo.plus/help.
 
 ## License
 

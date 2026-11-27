@@ -1,8 +1,8 @@
 # Rooms: multiplayer with no server of your own
 
-Player Two seats your players in rooms, near them, and your game's pages talk through the room. For games where
-cheating matters, the room runs your own code (`room.js`) on Player Two's servers. Rooms are for games hosted on
-Player Two (a build you push, or your own site served through Player Two), with Player Two rooms as the game's
+PlayerTwo seats your players in rooms, near them, and your game's pages talk through the room. For games where
+cheating matters, the room runs your own code (`room.js`) on PlayerTwo's servers. Rooms are for games hosted on
+PlayerTwo (a build you upload or push, or a game already played from its own site that PlayerTwo serves), with PlayerTwo rooms as the game's
 multiplayer (the default). Live docs: https://playertwo.plus/docs/sdk#rooms. Types: `Rooms` and `Room` in
 [`index.d.ts`](../packages/sdk/index.d.ts); the server side in [`room.d.ts`](../packages/sdk/room.d.ts).
 
@@ -38,7 +38,7 @@ room.teams;                                           // 2
 room.on("team", (id, team) => moveToSide(id, team));  // room.js moved a player: room.team(id, n)
 ```
 
-`teams` (2 to 16) splits the size evenly. `together: true` seats the player's whole Player Two party on one team
+`teams` (2 to 16) splits the size evenly. `together: true` seats the player's whole PlayerTwo party on one team
 (seats held 30 seconds while members ask). Docs: https://playertwo.plus/docs/sdk#rooms-teams
 
 ## Messages and shared state
@@ -96,7 +96,7 @@ export function onLeave(room, player, why) {}
 ```
 
 Put `room.js` (one ES module, up to 1 MB) at the root of the build you push; every room of that build runs it on
-Player Two's servers, in a sandbox with no network and 100 ms of CPU a call. `room` has `id`, `players`, `player(id)`,
+PlayerTwo's servers, in a sandbox with no network and 100 ms of CPU a call. `room` has `id`, `players`, `player(id)`,
 `send(type, data, { to })`, `state.get/set`, `kick`, `close`, `between()`, `past`, `correct`, `confirm`, `objects`,
 `data` (yours, kept with the room), `store` (a key-value store: `get`, `set`, `delete`, `keys(prefix, limit)`),
 `save(id, data)` (up to 64 KB a player, for good: `player.saved` in any of the game's rooms), `now()`, `log()`,
@@ -113,7 +113,7 @@ export const { tickRate, onCreate, onSync } = defineRoom<{ coins: number }>({
 });
 ```
 
-A game on its own site that Player Two serves pushes its room code alone: `node p2.mjs push dist --game your-game --room`.
+A game on its own site that PlayerTwo serves pushes its room code alone: `node p2.mjs push dist --game your-game --room`.
 Docs: https://playertwo.plus/docs/sdk#rooms-scripted and https://playertwo.plus/docs/hosting#room-code
 
 ## Hits judged as the shooter saw them, and corrections
@@ -227,7 +227,7 @@ room.voice.leave();
 ```
 
 Through Cloudflare's Realtime network, in any room, up to 24 in voice. Fails with `no-mic`, `voice-full` or
-`no-voice` (on localhost). Players who blocked each other on Player Two never hear each other.
+`no-voice` (on localhost). Players who blocked each other on PlayerTwo never hear each other.
 Docs: https://playertwo.plus/docs/sdk#rooms-voice
 
 ## A bad connection, on purpose
@@ -238,7 +238,7 @@ p2.rooms.simulate(null);
 // or the page's address with ?p2-net=150,30,0.02
 ```
 
-Works on Player Two and on localhost, this page only. Docs: https://playertwo.plus/docs/sdk#rooms-simulate
+Works on PlayerTwo and on localhost, this page only. Docs: https://playertwo.plus/docs/sdk#rooms-simulate
 
 ## Events
 
@@ -263,7 +263,7 @@ Works on Player Two and on localhost, this page only. Docs: https://playertwo.pl
 ## Releases
 
 A room is for one build. A page on a new build is only seated with others on that build; matches running when you
-push play on to the end. A page on a build Player Two no longer keeps is told to reload (`old-build`).
+push play on to the end. A page on a build PlayerTwo no longer keeps is told to reload (`old-build`).
 
 ## Your rooms' connections, for your agent
 

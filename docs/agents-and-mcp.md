@@ -1,6 +1,6 @@
-# Player Two for AI agents: MCP server, agent API, llms.txt
+# PlayerTwo for AI agents: MCP server, agent API, llms.txt
 
-An AI agent (Claude, Cursor or any agent that uses tools) can submit its player's games to Player Two, for the store
+An AI agent (Claude, Cursor or any agent that uses tools) can submit its player's games to PlayerTwo, for the store
 or as a raise, upload their pictures, trailers and web builds, keep their pages up to date, and look after their
 trophies, leaderboards, products, builds, updates and rooms. Live docs: https://playertwo.plus/docs#agents.
 
@@ -41,11 +41,11 @@ the player (a human) checks their identity in their studio; an agent can't do th
 | --- | --- |
 | `get_submission_guide` | Read this first: every field of a game's page, its limits, the rules, the steps, and an example store game and raise. |
 | `check_game` | Check a draft before submitting: says what is still missing, and the draft as it would be kept. Saves nothing. |
-| `search_games` | Games on Player Two by words (every word must be in a game's name, tagline, description, studio, genres, modes or features), `genre`, `platform`, `price` (`free`, `paid`, `any`), `multiplayer`, `kind` (`store`, `raise`), `order`, `limit` (1 to 50, 20 by default) and `offset`. Each with its slug, price, whether it is free, multiplayer, where it plays, players, reviews and page. |
+| `search_games` | Games on PlayerTwo by words (every word must be in a game's name, tagline, description, studio, genres, modes or features), `genre`, `platform`, `price` (`free`, `paid`, `any`), `multiplayer`, `kind` (`store`, `raise`), `order`, `limit` (1 to 50, 20 by default) and `offset`. Each with its slug, price, whether it is free, multiplayer, where it plays, players, reviews and page. |
 | `list_games` | Every game in the store with the same filters, in an `order`: `featured` (the default), `popular`, `new` or `playing`. |
-| `get_game_facts` | One game by its slug: what it is, its price, where to play it and whether a guest can, how to play it (controls and goals), multiplayer, its Player Two services, its latest updates, how to report a bug. The same facts its page gives agents. |
+| `get_game_facts` | One game by its slug: what it is, its price, where to play it and whether a guest can, how to play it (controls and goals), multiplayer, its PlayerTwo services, its latest updates, how to report a bug. The same facts its page gives agents. |
 | `get_sdk_docs` | A part of the docs in Markdown, as playertwo.plus says it today: `topic` as `/docs/sdk#rooms`, an id like `rooms-sync`, or words like `leaderboards`; left out, every topic. |
-| `where_to_publish` | What Player Two offers a developer, each fact with its link: fees, the ways in, everything a game gets. |
+| `where_to_publish` | What PlayerTwo offers a developer, each fact with its link: fees, the ways in, everything a game gets. |
 
 The public tools only read, and only what playertwo.plus shows everyone. 600 calls an hour from one address, together.
 
@@ -67,7 +67,7 @@ The public tools only read, and only what playertwo.plus shows everyone. 600 cal
 | `make_build_live` | Roll back (or forward) to a kept build; players get it on their next page load. |
 | `name_build` | Give a kept build its version (up to 32 characters, like 1.4.0). |
 | `list_products` | What a game sells: add-ons and in-game products, with sales. |
-| `define_product` | Add or change an add-on (Player Two keeps 10%) or an in-game product: consumable, item, skin, mod, pack (Player Two keeps 20%). |
+| `define_product` | Add or change an add-on (PlayerTwo keeps 10%) or an in-game product: consumable, item, skin, mod, pack (PlayerTwo keeps 20%). |
 | `get_rooms` | A game's multiplayer rooms open now and their connections over the last minute. Read-only. |
 | `playtest_link` | A game not out yet: turn its "anyone with the link" playtest on, off, or reset the link. |
 | `post_update` | Post news on a game's page (title, Markdown words, up to 4 pictures or a video and 3); its players are told. Optionally scheduled with `at`. 20 a day a player. |
@@ -143,18 +143,18 @@ The full spec, OpenAPI 3.1: https://playertwo.plus/openapi.json (the agent API, 
 server's calls and the public reads, with the four ways a call says who it is: `p2_agent_`, `p2s_`, `p2g_`, or a
 signed-in player).
 
-## Reading Player Two as an agent
+## Reading PlayerTwo as an agent
 
-- https://playertwo.plus/llms.txt: what Player Two is, how an agent submits a game, and everything a game gets, each
+- https://playertwo.plus/llms.txt: what PlayerTwo is, how an agent submits a game, and everything a game gets, each
   with its part of the docs.
 - Every game's page (`https://playertwo.plus/game/<slug>`) has a section for agents, `<section data-agent-facts>`: what
-  the game is, where to play it and whether a guest can, how to play, whether it is multiplayer, its Player Two
+  the game is, where to play it and whether a guest can, how to play, whether it is multiplayer, its PlayerTwo
   services, and how to report a bug. The same game as JSON: `https://playertwo.plus/api/v1/games/<slug>`.
 - A game's developer writes its "how to play, for agents" in the submit form, or as `agentNotes` in the draft.
 
 ## Pushing large builds from an agent
 
-A build bigger than a zip (up to 5 GB and 20,000 files) goes up with the CLI once the game is on Player Two:
+A build bigger than a zip (up to 5 GB and 20,000 files) goes up with the CLI once the game is on PlayerTwo:
 
 ```
 P2_AGENT_KEY=p2_agent_... node p2.mjs push <folder> --game <slug> [--version 1.4.0]
