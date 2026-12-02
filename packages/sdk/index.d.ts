@@ -115,6 +115,9 @@ export interface Unlocked {
   /** The completion trophy, earned with this one. */
   complete?: Trophy;
   test?: boolean;
+  /** A guest's (p2.guest): kept for them until they sign in, when their account earns it (numbered, with its XP); n is
+      null and there is no XP until then. */
+  guest?: true;
 }
 
 export interface Addon {
@@ -148,6 +151,9 @@ export interface Submitted {
   previous: number | null;
   rank: number | null;
   total: number | null;
+  /** A guest's (p2.guest): their best kept for them until they sign in, when it goes to their account's place on the
+      board; no rank or total until then. */
+  guest?: true;
 }
 
 export interface BoardRow {
@@ -338,6 +344,39 @@ export interface Donate {
   /** PlayerTwo's own Donate button (a pixel heart, "Support the dev"), for a game that draws none: in a corner of the
       page, or inside an element of yours. Shown only while the game takes donations inside itself; null otherwise. */
   button(options?: { corner?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; parent?: HTMLElement }): Promise<HTMLButtonElement | null>;
+}
+
+/** Notifications from the game's server (p2.notify; docs: /docs/sdk#notify), to a player who let the game send them: in
+    their PlayerTwo notifications, and on their devices where push is on. The server sends with its key (POST
+    /api/v1/sdk/server/notify): one an hour and three a day to a player at most. */
+export interface Notify {
+  /** Asks the player, on PlayerTwo's own card over the game, whether the game may notify them, with its reason (`why`,
+      up to 120 characters). `asked` is false, and nothing shows, when they said yes already, a card was shown this
+      session, or they said not now in the last week. Rejects with code "guest", "busy", "no-notify" (outside
+      PlayerTwo's player on the web) or "offline". */
+  ask(options?: { why?: string }): Promise<{ allowed: boolean; asked: boolean }>;
+  /** Whether the player let the game notify them (false wherever it can't be known). */
+  allowed(): Promise<boolean>;
+}
+
+/** The device the game runs on (p2.device.get(); docs: /docs/sdk#device), worked out in the game's page once. */
+export interface DeviceInfo {
+  /** A starting point for the game's settings. */
+  tier: "low" | "mid" | "high";
+  phone: boolean;
+  touch: boolean;
+  /** GB, or null where the browser won't say. */
+  memory: number | null;
+  cores: number | null;
+  /** The GPU's name, or "". */
+  gpu: string;
+  /** A GPU drawn by the processor (SwiftShader, llvmpipe). */
+  software: boolean;
+  screen: { w: number; h: number; dpr: number };
+  saveData: boolean;
+  reducedMotion: boolean;
+  /** Frames a second over half a second as it was asked, or null while the page was hidden. */
+  fps: number | null;
 }
 
 export interface Stats {
@@ -867,7 +906,8 @@ export interface P2 {
   /** True in a demo: demos earn no trophies. */
   demo: boolean;
   /** True for a guest: playing without a PlayerTwo account (in Instagram's browser, or a card on X). Nothing is sold to
-      a guest (the store's calls reject "guest"): ask them to sign up with signUp(). */
+      a guest (the store's calls reject "guest"): ask them to sign up with signUp(). Their trophies and bests are kept for
+      them until they sign in (answered with guest: true). */
   guest: boolean;
   /** Asks a guest to sign up to PlayerTwo, on PlayerTwo's own card, with your reason (`why`, up to 80 characters: "To
       buy the Gold Pack"). In PlayerTwo's player: { ok: true } as they press Sign up (your last saves are asked for,
@@ -892,6 +932,10 @@ export interface P2 {
   /** Donations to the game's developer, when its studio put them inside the game. */
   donate: Donate;
   moments: Moments;
+  /** Notifications from the game's server, to players who said yes. */
+  notify: Notify;
+  /** The device: a quality tier and what it was worked out from. */
+  device: { get(): Promise<DeviceInfo> };
   stats: Stats;
   scores: Scores;
   saves: Saves;

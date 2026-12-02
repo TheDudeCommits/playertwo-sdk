@@ -53,24 +53,28 @@ Docs: https://playertwo.plus/docs/sdk#call-me
 ```ts
 p2.trophies.list(): Promise<{ trophies: Trophy[]; xp: number; level: number; progress?: { into, need } }>
 p2.trophies.unlock(key: string): Promise<Unlocked>
-// Unlocked: { trophy, new, n, xp: { gained, total, pending? }, level, progress?, complete?, test? }
+// Unlocked: { trophy, new, n, xp: { gained, total, pending? }, level, progress?, complete?, test?, guest? }
 ```
 
 PlayerTwo shows the trophy's toast; the game doesn't have to. Rules: up to 100 trophies a game; tiers 1 to 4 are worth
 10, 25, 50 and 100 XP, at most 1,000 XP a game (plus the completion trophy, key `complete`, 200 XP); an unlock needs a session at least ten seconds old (`too-soon`), 20 unlocks a minute a session;
 demos earn none. Define trophies in your studio or through your agent (`define_trophy`).
+A guest's trophy is kept for them until they sign in, when their account earns it, numbered, with its XP; until then
+the answer has `guest: true`, `n: null` and no XP, and the same rules hold ([Guests](#guests)).
 Docs: https://playertwo.plus/docs/sdk#call-trophies and https://playertwo.plus/docs/sdk#rules
 
 ### Leaderboards
 
 ```ts
-p2.scores.submit(board: string, value: number): Promise<{ board, value, best, new, previous, rank, total }>
+p2.scores.submit(board: string, value: number): Promise<{ board, value, best, new, previous, rank, total, guest? }>
 p2.scores.list(board: string, options?: { around?: "top" | "me"; friends?: boolean; limit?: number })
   : Promise<{ board, rows: { rank, value, at, player: { id, handle, name, picture }, me? }[], total, me }>
 ```
 
 Only a player's best is kept. Up to 20 boards a game; 60 scores a minute a session, and each board's own wait. A
 trusted board takes scores only from your server (or `room.score` in room.js).
+A guest's best is kept for them until they sign in, then goes to their account's place on the board (where it beats
+their own); until then the answer has `guest: true` and no `rank` or `total` ([Guests](#guests)).
 Docs: https://playertwo.plus/docs/sdk#call-scores
 
 ### Stats
@@ -147,6 +151,43 @@ best, a rare trophy, a level), PlayerTwo's share sheet opens over the game and t
 it resolves `{ offered: false, shared: false }` at once. Never rejects; one ask a session. Docs:
 https://playertwo.plus/docs/sdk#moments
 
+### Notifications from your game
+
+```ts
+p2.notify.ask(options?: { why?: string }): Promise<{ allowed: boolean, asked: boolean }>
+p2.notify.allowed(): Promise<boolean>
+```
+
+Your game can bring a player back with a line of its own ("Skyhold: Your energy is full"), in their PlayerTwo
+notifications and, where they turned push on, on their phone or computer. Only a player who said yes hears from your
+game: `ask` shows PlayerTwo's own card over the game with your reason (`why`, up to 120 characters), Allow or Not now.
+`asked` is false, and nothing shows, when they said yes already, a card was shown this session, or they said not now in
+the last week. `allowed` says whether they let you, without asking. Ask after a moment that makes the reason plain,
+from a press of theirs, never as the game opens. `ask` rejects with `guest` (no account to notify), `busy`,
+`no-notify` (outside PlayerTwo's player on the web) or `offline`.
+
+Your server sends it with the game key: `POST /api/v1/sdk/server/notify`
+`{ player, title, body?, join? }`: `title` up to 60 characters (shown after your game's name), `body` up to 160, `join`
+the params your game hears as it opens from the notification (`p2.params`). One an hour and three a day to a player
+from your game, 20,000 a day in all (`429` `too-soon` or `too-many`); a player who never said yes, or took it back,
+`403` `not-allowed`. Never emailed. Players stop your game, or every game, in their profile's Notifications.
+Docs: https://playertwo.plus/docs/sdk#notify
+
+### The device
+
+```ts
+p2.device.get(): Promise<{ tier: "low" | "mid" | "high", phone, touch, memory, cores, gpu, software,
+                           screen: { w, h, dpr }, saveData, reducedMotion, fps }>
+```
+
+So your game can pick its own settings before a player has to: worked out in the game's page once, nothing sent
+anywhere. `tier` is a starting point: `low` for a GPU drawn by the processor (`software`) or under 30 frames a second;
+on a phone, `low` with 3 GB or less or four cores or fewer, else `mid`; on a computer, `low` with 4 GB or less, two
+cores or fewer or under 40 frames, `high` with eight cores or more, 8 GB or more, 55 frames or more and a GPU of its
+own, else `mid`. `memory` (GB) is `null` where the browser won't say (Safari, Firefox); `fps` is measured over half a
+second as it is asked (`null` while the page is hidden), so ask early, before your heaviest loading.
+Docs: https://playertwo.plus/docs/sdk#device
+
 ### Presence
 
 ```ts
@@ -197,6 +238,26 @@ it; the player can stop it). Docs: https://playertwo.plus/docs/sdk#call-air
 `p2.test` is true while the developer, their team, their playtesters or an admin play: nothing is paid and what they
 earn is kept apart. `p2.demo` is true in a demo: demos earn no trophies. Docs: https://playertwo.plus/docs/sdk#test
 
+### Guests
+
+```ts
+p2.guest: boolean
+p2.signUp(options?: { why?: string }): Promise<{ ok: true, card?: true, local?: true } | { ok: false, reason: "cancelled" }>
+```
+
+A guest plays without a PlayerTwo account: in Instagram's browser (a free game, or a paid game's demo, for 10 minutes
+a game), or in a card on X. Nothing is sold to a guest (the store's calls reject `guest`): ask them to sign up at the
+moment it means something to them. `signUp` shows PlayerTwo's own card with your `why` (up to 80 characters); on Sign
+up, PlayerTwo asks your game for its last saves, closes it and opens sign-in, and their play and saves come with them.
+In a card on X it resolves `{ ok: true, card: true }` at once and the card's own Continue on PlayerTwo does the rest.
+It rejects `not-guest`, `busy`, `no-sign-up` (the PlayerTwo app on a computer, a page without PlayerTwo) or `offline`.
+
+A guest's trophies and bests are kept for them (answered with `guest: true`) and become their account's when they sign
+in. The first trophy or new best in a session brings up PlayerTwo's own small card beside your game ("Continue on
+PlayerTwo to keep this trophy"); your game isn't stopped or told, the card goes by itself after 15 seconds and never
+comes twice in a session. Building without PlayerTwo, the stand-in's player has an account (`p2.guest` is false).
+Docs: https://playertwo.plus/docs/sdk#sign-up
+
 ### The player's avatar, and Plaza items
 
 ```ts
@@ -233,6 +294,7 @@ session token in `x-player-session`.
 | Check an identity | `POST /api/v1/sdk/server/identity` `{ token }` | [connect#identity](https://playertwo.plus/docs/sdk/connect#identity) |
 | Charges, receipts, consumables | `/api/v1/sdk/server/store/...` | [store-server](https://playertwo.plus/docs/sdk#store-server) |
 | Report a match (played with recently) | `POST /api/v1/sdk/server/match` `{ id, minutes, players }` | [travel#played-match](https://playertwo.plus/docs/sdk/travel#played-match) |
+| Notify a player who said yes | `POST /api/v1/sdk/server/notify` `{ player, title, body?, join? }` | [notify](https://playertwo.plus/docs/sdk#notify) |
 
 Anything a player mustn't fake (a competitive trophy, a ranked score) belongs on your server or in `room.js`: mark the
 trophy "only my server can give it" and the board trusted. Docs: https://playertwo.plus/docs/sdk#server-trust
@@ -265,6 +327,15 @@ turns on PlayerTwo Connect: https://playertwo.plus/docs/sdk/connect
 | `not-connected` | 409 | init only: a game on its own site whose developer hasn't turned on Connect |
 | `trial-over` | 402 | A free trial's time is used up |
 | `trial-paused` | 409 | A free trial's time isn't being counted |
+| `guest` | 403 · 409 | A guest has no account: nothing is sold to them and they can't be asked for notifications (ask them to sign up) |
+| `not-guest` | | signUp only: the player has an account already |
+| `no-sign-up` | | signUp only: nothing to sign up with here (the PlayerTwo app on a computer, a page without PlayerTwo) |
+| `no-notify` | | notify.ask only: outside PlayerTwo's player on the web |
+| `busy` | | One of PlayerTwo's cards is open already |
+| `offline` | | The player's connection is down |
+| `not-allowed` | 403 | Your server's notify: the player never said yes, or took it back |
+| `too-soon` | 429 | Your server's notify: one an hour to a player |
+| `too-many` | 429 | Your server's notify: three a day to a player, or 20,000 a day in all |
 
 ## Limits
 
@@ -277,5 +348,6 @@ turns on PlayerTwo Connect: https://playertwo.plus/docs/sdk/connect
 | Saves | 8 slots per player per game, 1 MB each; 60 saves a minute per session |
 | Reading | 240 reads a minute per session (trophies, stats, scores, saves) |
 | A game key | 1,200 requests a minute |
+| Notifications | One an hour and three a day to a player from your game, 20,000 a day in all; title 60 characters, body 160 |
 
 Full rules: https://playertwo.plus/docs/sdk#rules-limits
