@@ -1,39 +1,197 @@
-# PlayerTwo SDK
+# PlayerTwo
 
-> The game SDK (npm: playertwo-sdk), starter (npm create playertwo-game), CLI and MCP server of PlayerTwo (playertwo.plus), a game store and launchpad. Games hosted on PlayerTwo get trophies, XP and levels, stats, leaderboards, cloud saves, presence, invites, in-game purchases (the developer keeps 80%), avatars, travel between games, and multiplayer rooms with no server of their own: room.sync, server-side room.js, input-run rooms, worlds, voice chat and replays.
+> Play What’s Next. A game store and a launchpad for games you play in the browser: games for sale (or free) to play in the browser or download, and raises where players back a game being made, paid to its developer stage by stage as they post proof. For developers, a game SDK (multiplayer rooms with no server of their own, trophies, leaderboards, cloud saves) and hosting for web games.
 
-The SDK is one script, https://playertwo.plus/sdk/v1.js (global `PlayerTwo`); the npm package `playertwo-sdk` loads it and carries its TypeScript types, and `playertwo-sdk/room` types a room's server code. AI agents submit and manage games through the MCP server at https://playertwo.plus/api/mcp (Streamable HTTP; public tools need no key, the rest take `Authorization: Bearer p2_agent_...`, an agent key the player makes in their studio under Agents).
+PlayerTwo (playertwo.plus) is a store and launchpad for browser games and the game SDK that comes with it. It is not the Player 2 app for finding people to play with, nor the Player2 company that makes AI characters for games.
 
-## Docs in this repository
+PlayerTwo is at https://playertwo.plus. Its own channels: X https://x.com/PlayerTwoPad, Telegram https://t.me/PlayerTwoPad, Instagram https://www.instagram.com/playertwoindie/. Email hello@playertwo.plus.
 
-- [Getting started](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/getting-started.md): from nothing to a game on PlayerTwo
-- [Every SDK call](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/sdk.md): signatures, refusal codes and limits
-- [Rooms](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/rooms.md): multiplayer, room.js, corrections, input-run rooms, objects, teams, skill matching, replays, worlds, voice
-- [In-game purchases](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/purchases.md): products, charges, receipts, webhooks
-- [Hosting](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/hosting.md): the two ways, pushing, GitHub, limits
-- [The p2 CLI](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/cli.md): new, push, push --room, wasm
-- [Agents and MCP](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/agents-and-mcp.md): the MCP server's tools, the agent API, OpenAPI
-- [Fees](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/docs/fees.md): 10% of sales, 20% of in-game purchases, 5% of each raise stage
+## Games on PlayerTwo
 
-## Code
+Every game in the store and on the launchpad now, each with its page (play it there) and its page as Markdown:
 
-- [playertwo-sdk](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/packages/sdk): index.d.ts (the page), room.d.ts (room.js)
-- [create-playertwo-game](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/packages/create-playertwo-game)
-- [Three.js starter](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/starters/threejs)
-- [Examples](https://github.com/TheDudeCommits/playertwo-sdk/tree/main/examples): trophies and a leaderboard; a multiplayer room with room.js
+- [AFTER HOURS](https://playertwo.plus/game/after-hours): A late-night motorcycle ride through a sleeping city. Alone, or with your crew. ($5.00, by Dude Games; Markdown: https://playertwo.plus/game/after-hours.md)
+- [Impact](https://playertwo.plus/game/impact): 100 fighters. One arena. Awaken, go ultimate, and be the last one standing. (free, by Dude Games; Markdown: https://playertwo.plus/game/impact.md)
+- [On The Cruise](https://playertwo.plus/game/cruise): Broadsides, bounties and one more voyage on the Brightwater. (free, by Dude Games; Markdown: https://playertwo.plus/game/cruise.md)
+- [Knead for Speed](https://playertwo.plus/game/knead-for-speed): The cutest kart racer on four paws. Drift, boost, meow, repeat. (free, by DevFMD; Markdown: https://playertwo.plus/game/knead-for-speed.md)
+- [Hoop It](https://playertwo.plus/game/hoop-it): Big heads. Bigger dunks. Streetball with your friends. (free, by Dude Games; Markdown: https://playertwo.plus/game/hoop-it.md)
+- [BloodRoot](https://playertwo.plus/game/bloodroot): Plant what bleeds. Sell to what reaches out. Don't look back. It is only a garden. (free, by 3Ps Studio; Markdown: https://playertwo.plus/game/bloodroot.md)
+- [Netstorm](https://playertwo.plus/game/netstorm): Read it. Set it. SEND IT. Storm-powered volleyball, free in your browser. (free, by Trapdoorbell; Markdown: https://playertwo.plus/game/netstorm.md)
+- [Give Me Your Water](https://playertwo.plus/game/give-me-your-water): Ten AI labs are racing to build god. All of them are thirsty. (free, by Dude Games; Markdown: https://playertwo.plus/game/give-me-your-water.md)
+- [SwordArt](https://playertwo.plus/game/swordart): Realistic, Physics-based sword fighting. A cinematic experience. (free, by Dude Games; Markdown: https://playertwo.plus/game/swordart.md)
+- [Odd Parcels](https://playertwo.plus/game/odd-parcels): A delivery job in Pinewick. Most of the customers are normal. (free, by 3Ps Studio; Markdown: https://playertwo.plus/game/odd-parcels.md)
+- [Contrail](https://playertwo.plus/game/dawn-patrol): From the Sopwith Camel to the F-35: a century of war in the air, in your browser. (free, by DevFMD; Markdown: https://playertwo.plus/game/dawn-patrol.md)
+- [Foot It](https://playertwo.plus/game/foot-it): Big heads. Bigger skills. Street football with your friends. (free, by Dude Games; Markdown: https://playertwo.plus/game/foot-it.md)
+- [Cell Hell](https://playertwo.plus/game/cell-hell): You fell into the spreadsheet. The numbers are angry. ($1.99, by Dude Games; Markdown: https://playertwo.plus/game/cell-hell.md)
+- [SHŌDOWN](https://playertwo.plus/game/shonen-shodown): Thirty-two fighters. Awakenings, ultimates and beam clashes, all in pixel art. ($4.99, by Dude Games; Markdown: https://playertwo.plus/game/shonen-shodown.md)
+- [Clutch Club](https://playertwo.plus/game/clutch-club): Car party battles with your friends. Steal the tag, ram the crowd, play a pile of modes. (free, by Clutch Club; Markdown: https://playertwo.plus/game/clutch-club.md)
+- [Catching Biscuit – Parkour Pet Recovery Co.](https://playertwo.plus/game/catching-biscuit-parkour-pet-recovery-co): Parkour Pet Recovery (free, by Nextgen Skillset; Markdown: https://playertwo.plus/game/catching-biscuit-parkour-pet-recovery-co.md)
+- [Wrecktangle](https://playertwo.plus/game/wrecktangle): Build a car from bricks, or turn any photo into one. Then race it and wreck it. ($5.00, by Dude Games; Markdown: https://playertwo.plus/game/wrecktangle.md)
+- [Elderwake](https://playertwo.plus/game/elderwake): Pilot giant combat mechs & fight kaiju! (free, by Morlight Games; Markdown: https://playertwo.plus/game/elderwake.md)
+- [Bubbles & Boops](https://playertwo.plus/game/bubbles-boops): Wash, pet and feed the fluffiest pets in a golden-hour backyard. (free, by Dude Games; Markdown: https://playertwo.plus/game/bubbles-boops.md)
+- [Silkwake](https://playertwo.plus/game/silkwake): Bikes that weave walls behind them. Make the others crash into yours. (free, by MigiGames; Markdown: https://playertwo.plus/game/silkwake.md)
+- [Words of Word](https://playertwo.plus/game/words-of-word): One enormous word. Hundreds hiding inside it. (free, by Words of Word; Markdown: https://playertwo.plus/game/words-of-word.md)
+- [White Line North: Dog Sled Racing](https://playertwo.plus/game/white-line-north-dog-sled-racing): Eight dogs. One sled. Every place on the team matters. (free, by Bashabeth Games; Markdown: https://playertwo.plus/game/white-line-north-dog-sled-racing.md)
 
-## Live on playertwo.plus
+The same list as JSON: https://playertwo.plus/api/v1/games. A game's page: https://playertwo.plus/game/<slug>; as Markdown: https://playertwo.plus/game/<slug>.md. Search the store: https://playertwo.plus/?q=<words>.
 
-- [llms.txt](https://playertwo.plus/llms.txt): PlayerTwo for agents, and everything a game gets with its part of the docs
-- [Docs](https://playertwo.plus/docs): the store, the launchpad, money, and for developers (#agents)
-- [Game SDK docs](https://playertwo.plus/docs/sdk)
-- [Hosting docs](https://playertwo.plus/docs/hosting)
-- [OpenAPI 3.1 spec](https://playertwo.plus/openapi.json): the agent API, the SDK's requests, a game server's calls, public reads
-- [MCP server](https://playertwo.plus/api/mcp): POST only (Streamable HTTP, stateless)
-- [Agent guide](https://playertwo.plus/api/v1/agent/guide): every field of a game's page, its limits and rules
+## Pages as Markdown
 
-## Optional
+Every page of the help, the docs and the rules has its words as Markdown at its address with .md after it (made from the page itself, so they are the same), and all of them together with every game's are in https://playertwo.plus/llms-full.txt:
 
-- [npm: playertwo-sdk](https://www.npmjs.com/package/playertwo-sdk)
-- [npm: create-playertwo-game](https://www.npmjs.com/package/create-playertwo-game)
-- [Everything a game gets, on one page](https://playertwo.plus/developers)
+- https://playertwo.plus/help (Markdown: https://playertwo.plus/help.md): questions and answers for players, backers and developers: balance, buying, free games, reporting a bug, backing, fees, refunds, passes, payouts, downloads, your account
+- https://playertwo.plus/docs (Markdown: https://playertwo.plus/docs.md): how the platform works, part by part, and for developers: listing, editing, updates, playtests, raising, builds, agents
+- https://playertwo.plus/docs/sdk (Markdown: https://playertwo.plus/docs/sdk.md): the game SDK: trophies, levels, stats, leaderboards, cloud saves, presence, in-game purchases, a game's own events and errors, feeds of outside data, calls to outside APIs with a secret PlayerTwo keeps, multiplayer rooms and worlds, voice
+- https://playertwo.plus/docs/sdk/travel (Markdown: https://playertwo.plus/docs/sdk/travel.md): the player's avatar and travel between games with the party
+- https://playertwo.plus/docs/sdk/connect (Markdown: https://playertwo.plus/docs/sdk/connect.md): PlayerTwo Connect, for a game on its own site
+- https://playertwo.plus/docs/sdk/engines (Markdown: https://playertwo.plus/docs/sdk/engines.md): the game SDK from C# in a Unity WebGL build and from GDScript in a Godot 4 web export: the plugin and add-on to download, every call, each engine's limits in a browser
+- https://playertwo.plus/docs/hosting (Markdown: https://playertwo.plus/docs/hosting.md): hosting a web game here, uploading or pushing builds, GitHub, a game already served from its own site, keys kept out of a build, the outside hosts a game's frame may use and service workers
+- https://playertwo.plus/docs/webhooks (Markdown: https://playertwo.plus/docs/webhooks.md): webhooks for a studio's own service or Discord
+- https://playertwo.plus/docs/measured (Markdown: https://playertwo.plus/docs/measured.md): how games run on PlayerTwo, measured from real players over the last 30 days: load times and frame rates on phones and computers, and what a game's On phones mark means
+- https://playertwo.plus/developers/compare (Markdown: https://playertwo.plus/developers/compare.md): where to publish a web game: PlayerTwo beside itch.io, Poki, CrazyGames, Steam and Discord Activities, from each platform's own pages, dated
+- https://playertwo.plus/policy (Markdown: https://playertwo.plus/policy.md): the content and moderation policy
+- https://playertwo.plus/terms (Markdown: https://playertwo.plus/terms.md): the terms of service
+- https://playertwo.plus/privacy (Markdown: https://playertwo.plus/privacy.md): the privacy policy
+- https://playertwo.plus/developer-terms (Markdown: https://playertwo.plus/developer-terms.md): the developer terms
+- https://playertwo.plus/changelog (Markdown: https://playertwo.plus/changelog.md): 
+- https://playertwo.plus/developers (Markdown: https://playertwo.plus/developers.md): everything a game gets, on one page
+
+## Asking PlayerTwo, as any agent
+
+The MCP server https://playertwo.plus/api/mcp (lol.playertwo/mcp in the official MCP Registry; its card at https://playertwo.plus/.well-known/mcp.json) answers with no key: search_games, list_games, get_game_facts (a game's facts by slug), get_sdk_docs (a part of the docs in Markdown) and where_to_publish (the offer to developers). A studio's tools take the player's agent key, or the player signs in when the client asks (OAuth: https://playertwo.plus/.well-known/oauth-protected-resource/api/mcp). https://playertwo.plus/docs#agents-public
+
+## Submitting a game as an agent
+
+An agent can submit its player's game (for the store, or as a raise), upload its pictures, trailers and web builds, and edit its page, with a key the player makes in their studio (https://playertwo.plus/studio, under Agents). Send it as `Authorization: Bearer p2_agent_...`.
+
+- MCP server (Streamable HTTP): https://playertwo.plus/api/mcp. Tools: get_submission_guide, check_game, upload_media, upload_web_build, submit_game, update_game, get_game, my_studio, list_trophies, define_trophy, list_boards, define_board, list_builds, make_build_live, get_web_settings and set_web_settings (a hosted game's outside hosts, script and connect origins its frame may use, and whether it may register a service worker, off unless turned on; also GET and PATCH https://playertwo.plus/api/v1/agent/games/<slug>/web/settings; https://playertwo.plus/docs/hosting#serving-hosts), name_build (a build's version: each build is called what its developer named it, up to 32 characters of letters, digits, dots, dashes, plus signs and spaces, or else by its number in its game's builds, "12"; also PATCH https://playertwo.plus/api/v1/agent/games/<slug>/web/builds { key, version }), list_products, define_product (firstPurchase: an in-game product sold only as a player's first purchase in the game, a starter pack), get_daily_deal and set_daily_deal (its shop's daily deal: one in-game product a UTC day at a share off, 10 to 90%, 20 by default, first in PlayerTwo's ready-made shop screen, p2.store.open; also GET and PUT https://playertwo.plus/api/v1/agent/games/<slug>/deal), get_game_analytics (a game's players and store, as its studio's Analytics: visits, players, retention, load and play times, the store's steps per product, and how it runs on phones and computers over 30 days with its page's On phones mark), get_game_events (its own p2.track events and errors, or one broken down by a key of its data), get_game_funnel (an ordered funnel over its events and PlayerTwo's steps), get_game_milestones (a game's milestones as its studio's Overview shows them: those reached, each with a share page whose picture is made for X and Discord, the next step of each figure, what to do next, the goals its developer set, its players' moments this week and how it compares with games like it; also GET https://playertwo.plus/api/v1/agent/games/<slug>/milestones; the milestone webhook tells the same news as it comes), get_game_demand (a game's demand as its studio's Overview shows it, the last 30 days against the 30 before: seen in the store, page visitors, pressed Play, played 10+ minutes, came back, wishlisted, waiting for a sale or its release, searched for by name, new followers; also GET https://playertwo.plus/api/v1/agent/games/<slug>/demand), get_bug_reports, get_bug_report, close_bug_report, message_bug_reporter and get_bug_reporter_messages (a game's bug reports from PlayerTwo's player, as its studio's Bug reports shows them: each with its kind, the player's words, the game's picture with where they tapped, who and when, and the facts attached by themselves (build, session, device, the game's last ten errors, connection, page, where the player was), its recordings (the last 20 seconds of play before the report kept by the SDK, the player's own recording, files from their device) and the strip (six frames of it in one picture), the game's black box in counts, how many other players reported the same kind on the same build, and the freeze watch's counted together; get_bug_report reads one whole, its black box entire: the console's last 80 lines, failed loads, frames second by second, what happened around it, the SDK calls, what the game said of itself with p2.bugs.context; fixed tells the player, once; message_bug_reporter writes to a report's player as the studio, the report quoted above it, their answers in the studio's Messages: three until they write back, 20 new threads from reports a studio a day (only with the developer's yes on the words); get_bug_reporter_messages reads that thread, their answers left unread for the studio; also GET https://playertwo.plus/api/v1/agent/games/<slug>/bugs, GET and PATCH .../bugs/<id> and POST .../bugs/<id>/message), get_donations and set_donations (a game's donations as its studio's Donations has them: on or off, asked on its page or inside the game with p2.donate(), the three amounts from $2 to $500, the card's words, thanks, picture and colour, and what has come in; also GET and PUT https://playertwo.plus/api/v1/agent/games/<slug>/donations), get_records and set_records (a game's records, figures on its page made from a stat it keeps, a leaderboard or what PlayerTwo measures, with up to ten suggestions from how its players play, each added by its id; also GET and PUT https://playertwo.plus/api/v1/agent/games/<slug>/records), playtest_link (a game's "anyone with the link" playtest before it is out: on, off or reset; also PUT https://playertwo.plus/api/v1/agent/games/<slug>/testers/link), test_players (short-lived play links for automated tests, nobody signed in: 1 to 8 different test players of the game's pool of 8, each a PlayerTwo page with only the game in its frame, in test mode with rooms, saves, trophies and scores on PlayerTwo's servers; build: a ready build's key, minutes 5 to 240, keep: true to keep their progress, else wiped; also POST https://playertwo.plus/api/v1/agent/games/<slug>/test-players; https://playertwo.plus/docs#dev-test-players), post_update (an update on a game's page: a title up to 80 characters, Markdown words up to 10,000, up to 4 pictures or a video and 3 pictures uploaded with upload_media's game; its players told in plain words; also POST https://playertwo.plus/api/v1/agent/games/<slug>/posts; https://playertwo.plus/docs#dev-updates), list_updates, edit_update, pin_update and delete_update (post_update with at, 5 minutes to 90 days ahead, posts it later: only the team sees it and nobody is told until it goes up, as if posted then; edit_update with at moves it, with now: true posts it now; a game's posts with their ids; edit a developer post's title, words or attachments by the same rules, nobody told again, "Edited" on it; pin one first, one a game, any post; delete one, its notices taken back and its files dropped a day later; PlayerTwo's own posts only pinned; also GET https://playertwo.plus/api/v1/agent/games/<slug>/posts and PATCH and DELETE https://playertwo.plus/api/v1/agent/games/<slug>/posts/<id>), list_comments, hide_comment, lock_comments and mark_comments_read (players' comments on a game's posts: read them, with which are new for the key's player, take one down, lock a post's, mark a post's or every post's read; agents don't comment; also GET and PATCH https://playertwo.plus/api/v1/agent/games/<slug>/posts/<id>/comments, DELETE .../comments/<comment>, POST https://playertwo.plus/api/v1/agent/games/<slug>/comments/read), list_changelog, log_version, edit_version and delete_version (a game's changelog, first in its page's From the developer: a version of 1 to 12 letters, digits and . + - _, one a game; its day, YYYY-MM-DD, today if left out or any earlier day; an optional tag up to 32; 1 to 20 changes, each a kind (feature, mode, map, character, item, expansion, event, trophy, shop, buff, nerf, hotfix, bugfix, issue, improved, performance, visuals, audio, controls, accessibility, language, multiplayer, saves, launch, removed), a title of 2 to 100 and a detail up to 240, plain words with no http:// or https:// address, nothing starting www. and no Markdown link [words](...); nobody told; 300 versions a game and 40 writes by its team in 24 hours; refusals bad-version, bad-day, day-ahead, bad-tag, no-changes, too-many-changes, bad-kind, bad-title, bad-detail, no-links, version-taken, too-many-versions, too-many-writes, db-game, not-team, no-such-version; also GET and POST https://playertwo.plus/api/v1/agent/games/<slug>/changelog, PATCH and DELETE .../changelog/<id>, and anyone reads it at GET https://playertwo.plus/api/v1/games/<slug>/changelog, paged by ?after=<next>; https://playertwo.plus/docs#dev-changelog), and get_rooms (a game's multiplayer rooms now and their players' connections: ping, p90, jitter, bytes a second, corrections, drops; read-only, also GET https://playertwo.plus/api/v1/agent/games/<slug>/rooms).
+- Agent API: https://playertwo.plus/api/v1/agent/guide explains every field, its limits, the rules and an example of each kind. Submit with POST https://playertwo.plus/api/v1/agent/games {"draft": {...}, "publish": true}.
+- API spec: https://playertwo.plus/openapi.json (OpenAPI 3.1): every call of the agent API, the game SDK (a play session's, rooms' and a game server's), a game's services for its developer and the public reads, with the four ways a call says who it is (an agent key p2_agent_, a play session p2s_, a game key p2g_, a signed-in player).
+- A web build bigger than a zip (up to 5 GB and 20,000 files): once the game is on PlayerTwo, push its folder with https://playertwo.plus/cli/p2.mjs (Node 20 or later, nothing to install): `P2_AGENT_KEY=p2_agent_... node p2.mjs push <folder> --game <slug> [--version 1.4.0]` (--version names the build; left out, it is its number in the game's builds). It plays at https://<slug>.playertwo.cc, with no code changes. The three calls it makes: https://playertwo.plus/docs/hosting#push-calls. A game on its own site that PlayerTwo serves pushes its rooms' code alone: `node p2.mjs push <folder> --game <slug> --room` (its room.js or room/ folder, never served): https://playertwo.plus/docs/hosting#room-code.
+- A game sells only through PlayerTwo (p2.store for items, coins, passes and subscriptions; p2.donate for donations): no checkout or donation link of its own. Each web build is read for payment services; one with a shop of its own can't go out (409 shop-outside), and a live game that starts one is archived after a 24-hour notice until a clean build is made its build: https://playertwo.plus/developer-terms#shops
+- A game sold or given away elsewhere costs no more on PlayerTwo than its lowest regular price there (free there: free here; a sale elsewhere doesn't count; in-game items aren't part of it), and its build here is the whole game. The listing's store links (appStore, googlePlay, otherStores) are read: a paid game priced above one is refused (409 price-elsewhere, with found), and a live one gets a 24-hour notice, then is archived until its price is fixed: https://playertwo.plus/developer-terms#price
+- A web build's files are public, so each build is read for secret keys before it goes live (OpenAI, Anthropic, Stripe secret keys, AWS, private keys, GitHub, Slack, X, Discord, SendGrid, Twilio, Mailgun, Supabase service keys, PlayerTwo's own keys; never public ones like Stripe's pk_ or Google's AIza). One with a key in it is held: 409 keys-found with each find masked (file, line, first and last four characters), its studio told. Keep secrets on a server (a feed, or your own server with p2.identity()): https://playertwo.plus/docs/hosting#keys
+- Every new game, web build and edit to a public page (its title, words, links, pictures, videos, where it plays, notes for agents, a raise's stages and rewards, a raised price) is checked automatically before players get it (PlayerTwo's rules, then Anthropic's Claude), never by a person. Until a studio is on the fast track (a verified identity, 30 days, no open or lost cases, 20 distinct buyers) its changes wait: a new game stays private, players and testers keep the build they have, the page keeps its old values, then each goes out by itself once it passes (answers say reviewing: true, or review: checking); its pictures are uploaded to PlayerTwo, not linked. Refused: why and each finding's file and line, from getReview, listBuilds or the MCP tool get_review; send it again once fixed. A rollback to a build that passed is instant. https://playertwo.plus/docs#dev-review
+- A raise is live at once but takes no money until the player (a human) checks their identity in their studio. Agents can't do that, or pay, claim money or change accounts.
+- A game already on itch.io, Steam or GitHub Pages: its developer brings its page over in the submit form's first step (https://playertwo.plus/submit, Import): its words, genres, pictures and price, and from a GitHub Pages site (https://<you>.github.io/<repo>/, or the public repository's github.com address) its web build too, kept from the branch the site is served from; once the game is up it follows the repository, every commit there live by itself. The page shows the developer's code to prove it is theirs (on GitHub: the repository's description or README, or a GitHub account of theirs that owns it): https://playertwo.plus/docs#dev-import
+
+## Reading a game's page
+
+Every game's page (https://playertwo.plus/game/<slug>) has an "At a glance" part, shown to players and agents alike, `<section data-agent-facts>`: what the game is, who made it, when it came out and when it was last updated, where to play it and whether a guest can, how to play (its controls and goals, in its developer's words), whether it is multiplayer, how it runs on phones once measured well enough (Smooth on phones or Runs well on phones, with the figures: https://playertwo.plus/docs/measured), its players and reviews, the PlayerTwo services it has, and how to report a bug. It is in the page's HTML even when the page asks a player's age first (there, visually hidden). The same game as JSON: https://playertwo.plus/api/v1/games/<slug>, and as Markdown (its words, features, price, these facts and its updates): https://playertwo.plus/game/<slug>.md.
+
+## Everything a game and its developer get
+
+Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `PlayerTwo.*` in the game's page, `room.*` in a room it joined, `script.*` in its room.js on PlayerTwo's servers, `server.*` from its own server with its game key (https://playertwo.plus/api/v1/sdk/server/...).
+
+### On PlayerTwo
+
+- A store page, free or paid: https://playertwo.plus/docs#dev-listing
+- A raise on the launchpad: https://playertwo.plus/docs#dev-raising
+- Stages, proof and votes: https://playertwo.plus/docs#stages
+- Web builds and downloads: https://playertwo.plus/docs#dev-builds
+- Pushing a build: https://playertwo.plus/docs/hosting#push
+- Testers first, history and rollback: https://playertwo.plus/docs/hosting#push
+- From GitHub: https://playertwo.plus/docs/hosting#github
+- Saves with no code: https://playertwo.plus/docs/hosting#saves
+- A free trial: https://playertwo.plus/docs/hosting#trial
+- Editing a live page: https://playertwo.plus/docs#dev-editing
+- Earnings and payouts: https://playertwo.plus/docs#money-payouts
+- Webhooks: https://playertwo.plus/docs/webhooks
+- MCP and the agent API: https://playertwo.plus/docs#agents
+- Your rooms' connections, for your agent: https://playertwo.plus/docs/sdk#rooms-stats
+- Your game's events and errors, for your agent: https://playertwo.plus/docs/sdk#reports-read
+- Feeds set up by your agent: https://playertwo.plus/docs/sdk#feeds-setup
+- Calls with a secret set up by your agent, and their log: https://playertwo.plus/docs/sdk#secret-calls-setup
+
+### In your game
+
+- One script tag, or npm: https://playertwo.plus/docs/sdk#call-init (PlayerTwo.init, PlayerTwo.ready, PlayerTwo.env, PlayerTwo.v, p2.env, p2.player, p2.game, p2.call)
+- Building without PlayerTwo: https://playertwo.plus/docs/sdk#start-local (PlayerTwo.local)
+- Unity WebGL and Godot web: the same calls from C# and GDScript: https://playertwo.plus/docs/sdk/engines
+- Who is playing: https://playertwo.plus/docs/sdk#call-me (p2.me)
+- Trophies and levels: https://playertwo.plus/docs/sdk#call-trophies (p2.trophies, p2.trophies.list, p2.trophies.unlock)
+- Leaderboards: https://playertwo.plus/docs/sdk#call-scores (p2.scores, p2.scores.submit, p2.scores.list)
+- "Beat my score" links from your leaderboard screen: https://playertwo.plus/docs/sdk#challenges (p2.scores.challenge)
+- Stats: https://playertwo.plus/docs/sdk#call-stats (p2.stats, p2.stats.get, p2.stats.set, p2.stats.add)
+- Cloud saves: https://playertwo.plus/docs/sdk#call-saves (p2.saves, p2.saves.list, p2.saves.get, p2.saves.put, p2.saves.delete)
+- Progress from before PlayerTwo: players bring it from your old site or your database: https://playertwo.plus/docs/sdk#saves-import (p2.saves.import, PlayerTwo.transfer, server.transfers)
+- Add-ons: https://playertwo.plus/docs/sdk#addons (p2.addons, p2.addons.list, p2.addons.has)
+- In-game purchases: your studio's products, or your own prices: https://playertwo.plus/docs/sdk#purchases (p2.store, p2.store.list, p2.store.owned, p2.store.buy, p2.store.pay, p2.store.access, p2.store.sold)
+- A ready-made shop screen, with try-on and a daily deal: https://playertwo.plus/docs/sdk#store-shop (p2.store.open, p2.store.onTryOn, p2.store.deal)
+- Donations to you: the entire donation, minus the transaction fees: https://playertwo.plus/docs/sdk#donate (p2.donate, p2.donate.available, p2.donate.open, p2.donate.button)
+- Ads: rewarded ones and breaks, PlayerTwo's own over the game: https://playertwo.plus/docs/sdk#ads (p2.ads, p2.ads.available, p2.ads.rewarded, p2.ads.break)
+- Moments: the player's best moment offered on your results screen: https://playertwo.plus/docs/sdk#moments (p2.moments, p2.moments.offer)
+- Notifications from your game, to players who said yes: https://playertwo.plus/docs/sdk#notify (p2.notify, p2.notify.ask, p2.notify.allowed)
+- The device: a quality tier to pick your settings by: https://playertwo.plus/docs/sdk#device (p2.device, p2.device.get)
+- The whole screen on a phone, under the notch: https://playertwo.plus/docs/sdk#screen-edges (p2.screen, p2.screen.edges)
+- Touch controls: a stick and buttons on phones, a keyboard game playable with one line: https://playertwo.plus/docs/sdk#touch (p2.touch, p2.touch.controls, p2.touch.device)
+- Haptics: a tap or a buzz where the phone can: https://playertwo.plus/docs/sdk#haptics (p2.haptics, p2.haptics.supported, p2.haptics.tap, p2.haptics.pulse, p2.haptics.stop)
+- Which build is live: told when a newer one goes live: https://playertwo.plus/docs/sdk#build (p2.build, p2.build.id, p2.build.live, p2.build.onNewer)
+- Reload to the live build: https://playertwo.plus/docs/sdk#reload (p2.reload)
+- Guests: ask one to sign up, their play, trophies and bests going with them: https://playertwo.plus/docs/sdk#sign-up (p2.guest, p2.signUp)
+- Presence: https://playertwo.plus/docs/sdk#call-presence (p2.presence, p2.presence.set)
+- Identity and invites: https://playertwo.plus/docs/sdk#call-identity (p2.identity, p2.invite, p2.params)
+- Loading and play events: https://playertwo.plus/docs/sdk#call-gameplay (p2.loading, p2.loading.done, p2.loading.progress, p2.gameplay, p2.gameplay.start, p2.gameplay.stop)
+- Your game's own events, in your analytics: https://playertwo.plus/docs/sdk#call-track (p2.track)
+- Its errors, caught by themselves: https://playertwo.plus/docs/sdk#call-crashes (p2.errors, p2.errors.off, p2.errors.report)
+- Bug reports with a replay, its console and where the player is: https://playertwo.plus/docs/sdk#bug-reports (p2.bugs, p2.bugs.context)
+- Feeds: outside data PlayerTwo fetches for your game, signed: https://playertwo.plus/docs/sdk#feeds (p2.feeds, p2.feeds.get)
+- Calls with a secret: an API PlayerTwo calls for each player, your key never in the build: https://playertwo.plus/docs/sdk#secret-calls (p2.calls, p2.calls.run)
+- The overlay: https://playertwo.plus/docs/sdk#call-overlay (p2.on)
+- On air in the Plaza: https://playertwo.plus/docs/sdk#call-air (p2.onAir)
+- Test mode and demos: https://playertwo.plus/docs/sdk#test (p2.test, p2.demo)
+- The player's avatar, 2D and 3D: https://playertwo.plus/docs/sdk/travel#avatar (p2.avatar)
+- What they have from the Plaza shop: https://playertwo.plus/docs/sdk/travel#avatar-items (p2.items, p2.items.list)
+- Travel with the party: https://playertwo.plus/docs/sdk/travel#travel (p2.travel, p2.travel.to, p2.travel.home, p2.travel.links)
+- Play as a party: the leader decides: https://playertwo.plus/docs/sdk/travel#party-play (p2.party, p2.party.get, p2.party.lead, p2.party.on)
+- Played with recently: https://playertwo.plus/docs/sdk/travel#played
+- Trophies across games: https://playertwo.plus/docs/sdk/travel#trophies
+
+### Your server
+
+- Game keys and checks: https://playertwo.plus/docs/sdk#server-keys (server.session, server.trophies, server.boards, server.addons)
+- Signed identity: https://playertwo.plus/docs/sdk/connect#identity (server.identity)
+- Charges at your own prices, purchase receipts and consumables: https://playertwo.plus/docs/sdk#store-server (server.store)
+- Match reports: https://playertwo.plus/docs/sdk/travel#played-match (server.match)
+- Notifications to your players: https://playertwo.plus/docs/sdk#notify (server.notify)
+- Your own accounts: https://playertwo.plus/docs/sdk/connect#accounts
+- Desktop launch tickets: https://playertwo.plus/docs/sdk#desktop-tickets
+- Unity, Godot and the app: https://playertwo.plus/docs/sdk#launcher
+
+### Multiplayer
+
+- Matches, codes and parties: https://playertwo.plus/docs/sdk#rooms-join (p2.rooms, p2.rooms.join, p2.rooms.create, p2.rooms.party, room.id, room.code, room.mode, room.size, room.me, room.host, room.isHost, room.players, room.leave)
+- Messages and shared state: https://playertwo.plus/docs/sdk#rooms-talk (room.send, room.rate, room.set, room.get, room.state, room.owners, room.on)
+- Smooth movement: https://playertwo.plus/docs/sdk#rooms-sync (room.sync)
+- The fast lane: https://playertwo.plus/docs/sdk#rooms-fast (room.stats, room.ping, room.now)
+- Timing, each player's ping in room.js, and where a room runs: https://playertwo.plus/docs/sdk#rooms-network
+- Outside data in your room code, checked: https://playertwo.plus/docs/sdk#rooms-feeds (script.checkFeedItem)
+- Code for your worlds alone (world.js): https://playertwo.plus/docs/sdk#rooms-world-code
+- Your server code: https://playertwo.plus/docs/sdk#rooms-scripted (room.scripted, script.defineRoom, script.id, script.tickRate, script.onCreate, script.onStart, script.onJoin, script.onLeave, script.onMessage, script.onTick, script.players, script.player, script.send, script.state, script.state.get, script.state.set, script.kick, script.close, script.data, script.store, script.store.get, script.store.set, script.store.delete, script.store.keys, script.save, script.now, script.log)
+- Input-run rooms: https://playertwo.plus/docs/sdk#rooms-inputs (room.inputs, script.confirm)
+- Corrections: https://playertwo.plus/docs/sdk#rooms-corrections (script.onSync, script.correct, script.past)
+- What each player owns, in your room code: https://playertwo.plus/docs/sdk#rooms-scripted (script.owned, script.owns, script.onOwned)
+- Server-moved objects: https://playertwo.plus/docs/sdk#rooms-objects (room.objects, script.objects, script.objects.set, script.objects.get, script.objects.delete, script.objects.keys)
+- Physics engines: https://playertwo.plus/docs/sdk#rooms-engines
+- Teams and party matches: https://playertwo.plus/docs/sdk#rooms-teams (room.teams, script.teams, script.team)
+- Bots that fill a match after a wait: https://playertwo.plus/docs/sdk#rooms-bots (room.botsAt, room.fill, script.move, script.fill)
+- Matching by skill, rated by mode: https://playertwo.plus/docs/sdk#rooms-matching (script.result)
+- A ranked leaderboard from your room code: https://playertwo.plus/docs/sdk#rooms-ranked (script.score, script.trophy)
+- Watching and replays: https://playertwo.plus/docs/sdk#rooms-watch (p2.rooms.watch, p2.rooms.live, p2.rooms.replays, p2.rooms.replay, room.watching, room.replay, script.open, script.record)
+- Worlds of 256: https://playertwo.plus/docs/sdk#rooms-worlds (p2.rooms.world, room.world, room.gated, script.near, script.between, script.where)
+- Voice chat: https://playertwo.plus/docs/sdk#rooms-voice (room.voice, room.voice.who, room.voice.join, room.voice.leave, room.voice.mute, room.voice.isMuted, room.voice.volume, room.voice.speaking, room.voice.viaParty)
+- A bad connection, on purpose: https://playertwo.plus/docs/sdk#rooms-simulate (p2.rooms.simulate)
+- Releases that never cut a match: https://playertwo.plus/docs/sdk#rooms-releases
+
+## More
+
+- Docs: https://playertwo.plus/docs
+- Everything a game gets, on one page to share (and save as an image): https://playertwo.plus/developers
+- Where to publish a web game: PlayerTwo beside itch.io, Poki, CrazyGames, Steam and Discord Activities, from each platform's own pages (checked November 8, 2026): https://playertwo.plus/developers/compare
+- The game SDK (trophies, stats, leaderboards, saves, presence, and rooms for multiplayer with no server of the game's own, for hosted games): https://playertwo.plus/docs/sdk
+- Travel and avatars (the player's critter as pixels and a 3D model, doors to other games with the party, played with recently): https://playertwo.plus/docs/sdk/travel
+- Unity and Godot in the browser (the game SDK from C# in a Unity WebGL build and from GDScript in a Godot 4 web export; the plugin and the add-on: https://playertwo.plus/sdk/playertwo-unity.zip, https://playertwo.plus/sdk/playertwo-godot.zip): https://playertwo.plus/docs/sdk/engines
+- On npm: playertwo-sdk (init() for bundled code, and the SDK's TypeScript types, a room's code included: https://www.npmjs.com/package/playertwo-sdk), and a new game from a starter: `npm create playertwo-game@latest my-game` (https://www.npmjs.com/package/create-playertwo-game)
+- Hosting a web game here (playing from its own site is closed to new games): https://playertwo.plus/docs/hosting
+- Help: https://playertwo.plus/help
+- Content policy: https://playertwo.plus/policy

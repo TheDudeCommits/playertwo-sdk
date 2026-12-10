@@ -50,4 +50,9 @@ export function init(options) {
   return load().then((PlayerTwo) => PlayerTwo.init(options));
 }
 
-export default { init, load, SDK_URL, SDK_URLS };
+/** PlayerTwo.transfer(options): on the game's old site, the player's progress handed to PlayerTwo for a one-time code. */
+export function transfer(options) {
+  return load().then((PlayerTwo) => PlayerTwo.transfer(options));
+}
+
+export default { init, load, transfer, SDK_URL, SDK_URLS };

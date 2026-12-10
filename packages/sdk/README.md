@@ -33,6 +33,22 @@ Or no install at all: the SDK itself is one script.
 On PlayerTwo the script is already in your game's page. `init()` from the npm package uses that copy, and loads
 `https://playertwo.plus/sdk/v1.js` only when the page doesn't have it (on localhost, say).
 
+## How it works
+
+- **One script.** The SDK is `https://playertwo.plus/sdk/v1.js`: hand-written, no dependencies, no build step, ES2019.
+  This package is its loader (`init()`, `transfer()`) and its TypeScript types; it adds no code of its own to a call.
+- **The game never holds the player's sign-in.** A game hosted on PlayerTwo runs in a frame at its own origin
+  (`https://<slug>.playertwo.cc`) inside PlayerTwo's player. The SDK says hello by `postMessage` only to PlayerTwo's own
+  origins, the player's page hands it a private `MessageChannel`, and every call travels over that channel; the page
+  makes the request with a play session only it knows. In the PlayerTwo desktop app the same calls go to the app's
+  local bridge instead.
+- **Your own servers** trust a player through `p2.identity()` (an RS256 JWT typed `p2-id`, keys at
+  https://playertwo.plus/.well-known/p2-keys.json) and call PlayerTwo with a game key (`p2g_...`) under
+  `/api/v1/sdk/server/*`. Purchases come with signed receipts, and your studio's webhooks hear of them.
+- **Multiplayer rooms** run on PlayerTwo's servers on Cloudflare's network, near the players, with your optional
+  `room.js` as the room's authoritative code.
+- **Off PlayerTwo**, on localhost, a stand-in answers every call from memory, so a game is built without PlayerTwo.
+
 ## Quick start
 
 ```ts
@@ -71,23 +87,37 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | Who is playing | `p2.player`, `p2.game`, `p2.me()` | [call-me](https://playertwo.plus/docs/sdk#call-me) |
 | Trophies, XP and levels | `p2.trophies.list()`, `p2.trophies.unlock(key)` | [call-trophies](https://playertwo.plus/docs/sdk#call-trophies) |
 | Leaderboards | `p2.scores.submit(board, value)`, `p2.scores.list(board, { around, friends, limit })` | [call-scores](https://playertwo.plus/docs/sdk#call-scores) |
+| "Beat my score" links from your leaderboard screen | `p2.scores.challenge(board)` | [challenges](https://playertwo.plus/docs/sdk#challenges) |
 | Stats | `p2.stats.get()`, `.get(key)`, `.set(key, n)`, `.add(key, n?)` | [call-stats](https://playertwo.plus/docs/sdk#call-stats) |
 | Cloud saves (8 slots, 1 MB each) | `p2.saves.list()`, `.get(slot)`, `.put(slot, data, { version })`, `.delete(slot)` | [call-saves](https://playertwo.plus/docs/sdk#call-saves) |
+| Progress from before PlayerTwo (one-time codes) | `transfer({ game, local, saves, account })` on your old site, `p2.saves.import(code?)` in the game | [saves-import](https://playertwo.plus/docs/sdk#saves-import) |
 | Add-ons (sold on the game's page) | `p2.addons.list()`, `p2.addons.has(key)` | [addons](https://playertwo.plus/docs/sdk#addons) |
 | In-game purchases | `p2.store.list({ coming })`, `.owned()`, `.access()`, `.sold(refs)`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
 | Donations to you | `p2.donate.available()`, `.open()`, `.button({ corner, parent })` | [donate](https://playertwo.plus/docs/sdk#donate) |
 | Moments to share, on your results screen | `p2.moments.offer()` | [moments](https://playertwo.plus/docs/sdk#moments) |
+| Ads PlayerTwo shows over your game: rewarded ones and breaks | `p2.ads.available()`, `.rewarded()`, `.break()`, `p2.on("ad", fn)` | [ads](https://playertwo.plus/docs/sdk#ads) |
+| Notifications from your game, to players who said yes | `p2.notify.ask({ why })`, `p2.notify.allowed()`; your server sends them | [notify](https://playertwo.plus/docs/sdk#notify) |
 | Presence | `p2.presence.set(line, { join })` | [call-presence](https://playertwo.plus/docs/sdk#call-presence) |
 | Identity and invites | `p2.identity()`, `p2.invite(params)`, `p2.params` | [call-identity](https://playertwo.plus/docs/sdk#call-identity) |
-| Loading and play events | `p2.loading.done()`, `p2.gameplay.start()`, `.stop()` | [call-gameplay](https://playertwo.plus/docs/sdk#call-gameplay) |
+| Guests: ask one to sign up, their trophies and bests going with them | `p2.guest`, `p2.signUp({ why })` | [sign-up](https://playertwo.plus/docs/sdk#sign-up) |
+| Loading and play events | `p2.loading.progress(fraction)`, `.done()`, `p2.gameplay.start()`, `.stop()` | [call-gameplay](https://playertwo.plus/docs/sdk#call-gameplay) |
+| The device: a quality tier to pick your settings by | `p2.device.get()` | [device](https://playertwo.plus/docs/sdk#device) |
+| The whole screen on a phone, under the notch | `p2.screen.edges(true)` | [screen-edges](https://playertwo.plus/docs/sdk#screen-edges) |
+| Touch controls: a stick and buttons on phones, pressing real keys | `p2.touch.controls(options)`, `p2.touch.device()` | [touch](https://playertwo.plus/docs/sdk#touch) |
+| Haptics, where the phone can | `p2.haptics.tap()`, `.pulse(ms)`, `.stop()`, `.supported` | [haptics](https://playertwo.plus/docs/sdk#haptics) |
+| Which build is live, and when a newer one goes live | `p2.build.id`, `p2.build.live()`, `p2.build.onNewer(fn)` | [build](https://playertwo.plus/docs/sdk#build) |
+| Reload to the live build | `p2.reload()` | [reload](https://playertwo.plus/docs/sdk#reload) |
 | Your game's own events, in your studio's analytics | `p2.track(name, data)` | [call-track](https://playertwo.plus/docs/sdk#call-track) |
 | Its errors, caught by themselves | `p2.errors.report(error, where)`, `p2.errors.off()` | [call-crashes](https://playertwo.plus/docs/sdk#call-crashes) |
+| Bug reports: where the player is, in your game's own words (with the report's last moments of play, console, failed loads and frame rate, kept on the device until it is sent) | `p2.bugs.context(values)`, `init({ replay: false })` | [bug-reports](https://playertwo.plus/docs/sdk#bug-reports) |
 | Feeds: outside data PlayerTwo fetches for your game | `p2.feeds.get(name)` | [feeds](https://playertwo.plus/docs/sdk#feeds) |
+| Calls with a secret: an API PlayerTwo calls for the player, your key never in the build | `p2.calls.run(name, data)` | [secret-calls](https://playertwo.plus/docs/sdk#secret-calls) |
 | The overlay, and closing | `p2.on("overlay", fn)`, `p2.on("flush", fn)` | [call-overlay](https://playertwo.plus/docs/sdk#call-overlay) |
 | On air in the Plaza | `p2.onAir` | [call-air](https://playertwo.plus/docs/sdk#call-air) |
 | Test mode and demos | `p2.test`, `p2.demo` | [test](https://playertwo.plus/docs/sdk#test) |
 | The player's avatar, 2D and 3D | `p2.avatar()`, `p2.items.list()` | [travel#avatar](https://playertwo.plus/docs/sdk/travel#avatar) |
 | Travel with the party | `p2.travel.to(slug, { params, place })`, `.home()`, `.links()` | [travel#travel](https://playertwo.plus/docs/sdk/travel#travel) |
+| Play as a party: the leader decides | `p2.party.get()`, `.lead()`, `.on("lead", fn)` | [travel#party-play](https://playertwo.plus/docs/sdk/travel#party-play) |
 
 Multiplayer, through `p2.rooms`:
 
@@ -103,11 +133,12 @@ Multiplayer, through `p2.rooms`:
 | Corrections and lag-compensated hits | `onSync`, `room.correct`, `room.past` (room.js); `sync.seen(id)` | [rooms-corrections](https://playertwo.plus/docs/sdk#rooms-corrections) |
 | Server-moved objects | `room.objects()` (page), `room.objects.set` (room.js) | [rooms-objects](https://playertwo.plus/docs/sdk#rooms-objects) |
 | Physics engines in WebAssembly | a `room/` folder | [rooms-engines](https://playertwo.plus/docs/sdk#rooms-engines) |
-| Outside data, checked (a feed's signed items, relayed by a page) | `checkFeedItem(key, item, sig)` (room.js) | [rooms-feeds](https://playertwo.plus/docs/sdk#rooms-feeds) |
+| Outside data, checked (a feed's signed items, or a signed call's answer, relayed by a page) | `checkFeedItem(key, item, sig)` (room.js) | [rooms-feeds](https://playertwo.plus/docs/sdk#rooms-feeds) |
 | Teams and party matches | `{ teams, together }`, `room.team(id, n)` | [rooms-teams](https://playertwo.plus/docs/sdk#rooms-teams) |
+| Bots that fill a match after a wait | `p2.rooms.join({ bots: { after, replace } })`, `room.botsAt`, `room.fill(n)`; `room.move`, `room.fill` in room.js | [rooms-bots](https://playertwo.plus/docs/sdk#rooms-bots) |
 | Matching by skill (Elo by mode) | `{ skill: true }`, `room.result(places)` | [rooms-matching](https://playertwo.plus/docs/sdk#rooms-matching) |
 | Ranked boards and server-given trophies | `room.score`, `room.trophy` (room.js) | [rooms-ranked](https://playertwo.plus/docs/sdk#rooms-ranked) |
-| Watching and replays | `p2.rooms.live()`, `.watch({ room })`, `.replays()`, `.replay(id)`, `room.record()` | [rooms-watch](https://playertwo.plus/docs/sdk#rooms-watch) |
+| Watching and replays | `p2.rooms.live({ mode, joinable })`, `.watch({ room })`, `.replays()`, `.replay(id)`, `room.record()` | [rooms-watch](https://playertwo.plus/docs/sdk#rooms-watch) |
 | Worlds of up to 256 an area | `p2.rooms.world(name, { area })` | [rooms-worlds](https://playertwo.plus/docs/sdk#rooms-worlds) |
 | Voice chat (24 a room) | `room.voice.join()`, `.leave()`, `.mute()`, `.volume(id, v)`, `.speaking(id)` | [rooms-voice](https://playertwo.plus/docs/sdk#rooms-voice) |
 | A bad connection, on purpose | `p2.rooms.simulate({ lag, jitter, loss })` or `?p2-net=150,30,0.02` | [rooms-simulate](https://playertwo.plus/docs/sdk#rooms-simulate) |
@@ -178,11 +209,16 @@ A feed is public (anyone can read `GET /api/v1/games/<slug>/feeds/<name>`); its 
 `{{secret}}` as it is fetched, never leaves PlayerTwo. A game nobody opened in the last 24 hours has its feeds left
 alone until someone does. Every rule: https://playertwo.plus/docs/sdk#feeds-setup.
 
+A call with a secret (`PUT /api/v1/agent/games/<slug>/calls/<name>`) is made for one player when their page asks,
+`p2.calls.run(name, data)`; a signed one's answer carries `call`, `player`, `at` and `sig`, which the room checks the
+same way: `const { sig, ...answer } = data; checkFeedItem(CALL_KEY, answer, sig)`, then that `answer.player` is the
+player who sent it and `answer.at` is recent. Every rule: https://playertwo.plus/docs/sdk#secret-calls.
+
 ## Building without PlayerTwo
 
 On localhost, a stand-in answers every call from memory, and two tabs are two players. If your dev server serves
 `/room.js`, the first tab runs it as the room's server. Give the stand-in your trophies, add-ons, products and params
-with `init({ local: { ... } })` (and what `p2.feeds.get` answers, `local.feeds`); `local: true` (or `{ force: true }`) uses it wherever the game runs. There, `p2.track` and errors are said in the console. Voice needs a
+with `init({ local: { ... } })` (and what `p2.feeds.get` answers, `local.feeds`, and `p2.calls.run`, `local.calls`); `local: true` (or `{ force: true }`) uses it wherever the game runs. There, `p2.track` and errors are said in the console. Voice needs a
 room on PlayerTwo. Docs: https://playertwo.plus/docs/sdk#start-local.
 
 On PlayerTwo you, your team and your playtesters play in test mode (`p2.test` is true): every call works, nothing is
@@ -209,6 +245,15 @@ keys at https://playertwo.plus/.well-known/p2-keys.json) and your studio's webho
 - **Seasons:** a product's `onSaleFrom` and `onSaleUntil` take it on and off sale by themselves, and its owners keep it.
   `p2.store.list({ coming: true })` lists the ones not on sale yet, `coming: true`, never buyable.
 - **Packs:** a pack can be sold only to a player who owns none of its pieces (`noneOwned`).
+- **First purchase:** a product can be sold only as a player's first purchase in the game, and so once
+  (`firstPurchase`, a starter pack): `list()` says `eligible` for the player, and `buy` rejects `bought-before` once
+  they've bought anything in the game.
+- **A ready-made shop:** `p2.store.open()` shows PlayerTwo's own shop screen beside your game, your products in tabs by
+  kind with owned marks, the first-purchase pack and the daily deal, bought on PlayerTwo's card; it resolves with what
+  was bought as the player closes it. `p2.store.onTryOn(product => ...)` shows what they look at on them in your game
+  (null when the look ends).
+- **A daily deal:** turned on in your studio (20% off, or 10 to 90), one product a UTC day at that share off, first in
+  the shop screen and in `p2.store.deal()`; its product's `price` in `list()` is the deal's, with `deal` beside it.
 - **In a room:** each player's `owned` arrives as they take their seat and again when they buy (`onOwned`);
   `room.owns(id, keyOrRef)` refuses a look they don't own.
 
@@ -233,6 +278,31 @@ A game key (`p2g_...`, made in your studio) lets your server check a session or 
 consumables and report matches, under `https://playertwo.plus/api/v1/sdk/server/...`. Docs:
 https://playertwo.plus/docs/sdk#server and https://playertwo.plus/docs/sdk/connect (a game already played on its own
 site).
+
+## Progress from before PlayerTwo
+
+If your game played somewhere else first, bring each player's progress with them. List your old site's origin in
+your studio (How it's served › Where it played before), then make a one-time code there:
+
+```js
+import { transfer } from "playertwo-sdk";
+const { code, url } = await transfer({ game: "your-slug", local: true, account: oldPlayerId });
+// show the player `url` (opens your game on PlayerTwo with the code) or `code` (ABCD-EFGH) to type in
+```
+
+Or from your own server, for progress in your database (Supabase, Firebase...): `POST
+https://playertwo.plus/api/v1/sdk/server/transfers` with your game key. In the game on PlayerTwo:
+
+```js
+try {
+  const got = await p2.saves.import();        // the code from the link, or p2.saves.import("ABCD-EFGH")
+  // got.saves (each with .json(), .text(), .bytes()) and got.local: write them into your own saves
+} catch (e) { /* e.code: no-code, unknown-code, expired, used, account-moved... */ }
+```
+
+A code works once, for the first signed-in player who claims it, and is kept 7 days; an `account` moves to one
+PlayerTwo player only. What a browser holds can be edited by its player, so make codes from your server for progress
+that matters. Docs: https://playertwo.plus/docs/sdk#saves-import.
 
 ## Putting it on PlayerTwo
 

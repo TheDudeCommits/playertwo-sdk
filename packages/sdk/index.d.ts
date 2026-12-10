@@ -49,10 +49,15 @@ export interface LocalOptions {
   params?: Record<string, string>;
   /** The stand-in's feeds, by name: what p2.feeds.get answers there (unsigned: sig null). */
   feeds?: Record<string, { body?: Json } | { items: Json[] }>;
+  /** The stand-in's calls with a secret, by name: what p2.calls.run answers there (unsigned), as { status, body }, or a
+      function of the data that gives the body (or a promise of it). It calls nothing itself. */
+  calls?: Record<string, { status?: number; body?: Json } | ((data: Record<string, string | number | boolean>) => Json | Promise<Json>)>;
   /** Use the stand-in wherever the game runs. */
   force?: boolean;
   /** This browser's tabs of the game as one PlayerTwo party (as ?p2-party does): true joins it, "lead" takes its lead. */
   party?: boolean | "lead";
+  /** What p2.saves.import answers there, for any code (none: every code is unknown-code). */
+  transfer?: { saves?: Record<string, string | Json | ArrayBuffer | ArrayBufferView>; local?: Record<string, string>; account?: string };
 }
 
 export interface InitOptions {
@@ -64,6 +69,8 @@ export interface InitOptions {
   local?: true | LocalOptions;
   /** How long to wait for the player's page to answer, in ms (1500). */
   timeout?: number;
+  /** false keeps your game off the bug replay (the last 20 seconds of play a player's bug report carries). */
+  replay?: boolean;
 }
 
 export interface Me {
@@ -237,7 +244,34 @@ export interface Product {
   coming?: boolean;
   /** A pack's: sold only to a player who owns none of its pieces (buy rejects "owns-piece"). */
   noneOwned?: boolean;
+  /** Sold only as the player's first purchase in the game, and so once (a starter pack). */
+  firstPurchase?: boolean;
+  /** A firstPurchase product's: whether this player may still buy it (nothing bought in the game yet: no add-on,
+      product or charge). Show it only while true; buy rejects "bought-before" otherwise. */
+  eligible?: boolean;
+  /** Today's daily deal (its studio turned it on): `price` is the deal's; the share off, its price otherwise (US
+      dollars) and when it ends (the next 00:00 UTC, ms). */
+  deal?: { percent: number; was: number; ends: number };
 }
+
+/** The game's daily deal today (p2.store.deal; docs: /docs/sdk#store-deal). */
+export interface Deal {
+  /** The product, as list() has it (its price the deal's). */
+  product: Product;
+  /** The share off, 10 to 90. */
+  percent: number;
+  /** The deal's price, and its price otherwise, in US dollars. */
+  price: number;
+  was: number;
+  /** When it ends: the next 00:00 UTC (ms). */
+  ends: number;
+}
+
+/** A product as the shop screen hands it to your try-on (p2.store.onTryOn). */
+export interface TryOn { key: string; kind: ProductKind; name: string; about: string; picture?: string; price: number; qty?: number; contents?: string[]; owned: boolean }
+
+/** What p2.store.open() answers as the player closes the shop screen: each purchase made there, as buy() answers one. */
+export interface ShopClosed { ok: true; bought: Extract<Bought, { ok: true }>[]; local?: true }
 
 /** Where the player stands with the game (p2.store.access; docs: /docs/sdk#store-access). Every state but "none" may
     buy in the game, and what they buy stays theirs. */
@@ -305,14 +339,26 @@ export interface Store {
       "no-store" where it can't (outside PlayerTwo's player on the web), "busy" (its sheet is open already),
       "unknown-product" (nothing on sale by that key: retired, or past its on-sale end), "not-yet" (before its on-sale
       start; from: when, ms), "owned" (a skin, item or mod they have), "pack-owned" (a pack whose pieces are all theirs),
-      "owns-piece" (a pack sold to players who own none of it; owned: the keys), "no-game" (they may not buy in it: see
-      access()), "guest" or "offline". */
+      "owns-piece" (a pack sold to players who own none of it; owned: the keys), "bought-before" (a firstPurchase
+      product, and they've bought in the game before), "no-game" (they may not buy in it: see access()), "guest" or
+      "offline". */
   buy(key: string): Promise<Bought>;
   /** Asks the player to pay a charge your server made (POST /api/v1/sdk/server/store/charges, your game's key): its
       name and price on PlayerTwo's card, paid once; one paid already answers its receipt again. Rejects with code
       "unknown-charge", "expired" (30 minutes unpaid), "withdrawn" (your server cancelled it), "no-game", "busy",
       "no-store", "guest" or "offline". */
   pay(charge: string): Promise<Paid>;
+  /** PlayerTwo's ready-made shop screen over the game (docs: /docs/sdk#store-shop): your products in tabs by kind,
+      owned marks, prices, packs, the first-purchase pack while it's theirs to buy and the daily deal at the top, each
+      bought on PlayerTwo's card. { kind } opens on a kind's tab, { key } with a product chosen. Resolves as the player
+      closes it, with what they bought there. Rejects with "no-store", "busy", "no-game", "guest" or "offline". */
+  open(options?: { kind?: ProductKind; key?: string }): Promise<ShopClosed>;
+  /** Try-on: while the shop screen is open, fn(product) with the product the player looks at, to show it on them in
+      your game (it keeps running beside the screen), and fn(null) when the look ends. One at a time. Returns a function
+      that stops it. */
+  onTryOn(fn: ((product: TryOn | null) => void) | null): () => void;
+  /** The game's daily deal today, or null (off, or nothing can be the deal). */
+  deal(): Promise<Deal | null>;
 }
 
 /** What p2.donate.open() answers: the sheet was shown (never how much, nor whether anything was given), or why not. */
@@ -344,6 +390,25 @@ export interface Donate {
   /** PlayerTwo's own Donate button (a pixel heart, "Support the dev"), for a game that draws none: in a corner of the
       page, or inside an element of yours. Shown only while the game takes donations inside itself; null otherwise. */
   button(options?: { corner?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; parent?: HTMLElement }): Promise<HTMLButtonElement | null>;
+}
+
+/** Why no ad showed (p2.ads): "off" (no ads for this player in this game), "no-fill" (no ad to show now), "dismissed"
+    (closed early), "too-soon" (PlayerTwo's limits), "not-pressed" (a rewarded ad without a press of the player's),
+    "busy" (another of PlayerTwo's sheets or ads is open), "error". */
+export type AdReason = "off" | "no-fill" | "dismissed" | "too-soon" | "not-pressed" | "busy" | "error";
+
+/** Ads (p2.ads; docs: /docs/sdk#ads), in a game PlayerTwo shows them in: PlayerTwo's own, over the whole page, never
+    inside the game, the game's sound off while one shows (p2.on("ad")). Every call resolves, never rejects. */
+export interface Ads {
+  /** Which kinds this player sees in this game now. Offer a "watch an ad for ..." button only while `rewarded` is true.
+      Both false outside PlayerTwo's player on the web. */
+  available(): Promise<{ rewarded: boolean; breaks: boolean }>;
+  /** A rewarded ad, from a press of the player's on your own button (call it within a second of the press). Give the
+      reward only on { rewarded: true }. One every 30 s at most. Pause your game first. */
+  rewarded(): Promise<{ rewarded: true } | { rewarded: false; reason: AdReason }>;
+  /** A break at a natural pause you pick, never during play: PlayerTwo decides whether one shows (none in a session's
+      first 3 minutes, nor within 4 minutes of the last ad), so call it at every such pause. Pause your game first. */
+  break(): Promise<{ shown: true } | { shown: false; reason: AdReason }>;
 }
 
 /** Notifications from the game's server (p2.notify; docs: /docs/sdk#notify), to a player who let the game send them: in
@@ -393,6 +458,24 @@ export interface Scores {
   submit(board: string, value: number): Promise<Submitted>;
   /** The top 10, or around the player, or their friends. */
   list(board: string, options?: { around?: "top" | "me"; friends?: boolean; limit?: number }): Promise<BoardList>;
+  /** A "Beat my score" link from the player's best on the board, for your leaderboard screen to share (navigator.share
+      or the clipboard, in the same press). A friend who beats it on that board: both are told. 409 no-score before the
+      player has one, 409 test-score from a test session's, 403 guest, 404 unknown-board for a retired one. */
+  challenge(board: string): Promise<Challenge>;
+}
+
+/** A "Beat my score" link (p2.scores.challenge). */
+export interface Challenge {
+  code: string;
+  /** playertwo.plus/beat/<code>, with the player's credit on it: its picture reads "Beat 12,340 in <game>". */
+  url: string;
+  game: { slug: string; title: string };
+  board: { key: string; name: string; order: "high" | "low"; format: "number" | "time" | "points" };
+  /** The player's best, as it was when the link was made, and as it reads ("12,340", "1:02.40"). */
+  value: number;
+  text: string;
+  /** Made by the stand-in (local mode): not a real link. */
+  local?: true;
 }
 
 export interface Saves {
@@ -401,6 +484,54 @@ export interface Saves {
   /** Text, an object (kept as JSON) or bytes, up to 1 MB; { version } to have it refused if another device saved since. */
   put(slot: string, data: string | Json | ArrayBuffer | ArrayBufferView, options?: { version?: number }): Promise<SaveSlot>;
   delete(slot: string): Promise<{ deleted: true; slot: string }>;
+  /** Progress from before PlayerTwo (docs: /docs/sdk#saves-import): the one-time code the old site or your server made,
+      or, with none, the one the player's link came with (p2.params.transfer). Nothing is written into the player's
+      saves: keep what you want with saves.put (or localStorage, in auto mode). Rejects with no-code, bad-code,
+      unknown-code, expired (7 days), used, account-moved or guest. */
+  import(code?: string): Promise<TransferClaimed>;
+}
+
+/** Progress brought in by p2.saves.import. */
+export interface TransferClaimed {
+  /** As ABCD-EFGH. */
+  code: string;
+  /** The player had claimed it before: the same progress again. */
+  again: boolean;
+  /** A test session's claim (or the stand-in's): nothing was used up. */
+  test: boolean;
+  /** The player's id in your game before PlayerTwo, when the transfer named it. */
+  account: string | null;
+  /** The old site's origin, "server" for one your server made, "local" for the stand-in's. */
+  from: string;
+  made: number;
+  saves: { slot: string; size: number; data: string; bytes(): Uint8Array; text(): string; json<T = any>(): T }[];
+  /** localStorage's keys and values, or null. */
+  local: Record<string, string> | null;
+}
+
+/** What PlayerTwo.transfer hands over, from the game's old site. */
+export interface TransferOptions {
+  /** The game's slug on PlayerTwo (playertwo.plus/game/<slug>). */
+  game: string;
+  /** Up to 8 saves, by slot name: text, an object (as JSON) or bytes. */
+  saves?: Record<string, string | Json | ArrayBuffer | ArrayBufferView>;
+  /** true: this page's whole localStorage; a list: those keys; an object: these keys and values. */
+  local?: true | string[] | Record<string, string>;
+  /** The player's id in your game: one old account moves to one PlayerTwo player. */
+  account?: string;
+}
+
+/** A transfer made: a one-time code, and the game's link on PlayerTwo that carries it. */
+export interface TransferMade {
+  code: string;
+  url: string;
+  /** When it runs out (ms): 7 days. */
+  expires: number;
+  size: number;
+  saves: string[];
+  /** How many localStorage keys it holds. */
+  local: number;
+  account: string | null;
 }
 
 /* ---------- rooms ---------- */
@@ -421,6 +552,21 @@ export interface RoomPlayer {
   rating?: number;
   /** Their team, 1 to room.teams, in a room with teams. */
   team?: number;
+  /** One of the room's bots (rooms.join's `bots`): kind "bot", an id "bot-1", a handle "bot-moss", a name and a
+      creature (face) of its own. */
+  bot?: true;
+  /** In a "join": the id of the bot whose seat this player took (it left just before, why "replaced"). */
+  took?: string;
+}
+
+/** Bots for a match that isn't full after a wait (rooms from r31; docs: /docs/sdk#rooms-bots). */
+export interface BotsOptions {
+  /** Seconds (3 to 600): once the room has waited this long with a player in it and isn't full, its empty seats (each
+      team's) go to bots. The room's first seat that asks sets the wait. */
+  after: number;
+  /** A player who comes later takes a bot's seat (the bot leaves, why "replaced"; their join says `took`). Without it
+      a room its bots fill is full, except to a party member whose seat was held: they always take one. */
+  replace?: boolean;
 }
 
 export interface MatchOptions {
@@ -457,6 +603,10 @@ export interface JoinOptions extends MatchOptions {
   /** Milliseconds (1 000 to 600 000): the room says "alone" once if nobody else has come by then, so the game can
       offer its bots, another mode or playing offline. */
   alone?: number;
+  /** Bots in the match's empty seats once it has waited `after` seconds (rooms from r31): room.js moves them
+      (room.move), or in a room without code the host's page does (room.sync(target, { as }), room.send(..., { as })).
+      Not with world, watch or party (bad-ask). */
+  bots?: BotsOptions;
 }
 
 /** A player's PlayerTwo party for your game (p2.party.get). */
@@ -469,8 +619,10 @@ export interface PartyInfo {
 }
 /** The party's leader in your game, and what their game joins friends with now (p2.party.lead, "lead"). */
 export interface PartyLead { leader: { handle: string; name: string }; join: Record<string, string> | null; at: number }
-/** One of the game's public rooms open now (p2.rooms.live), to watch. */
-export interface LiveRoom { id: string; mode: string; size: number; teams?: number; players: number; watchers: number; skill: number | null; closed: boolean }
+/** One of the game's public rooms open now (p2.rooms.live), to watch. `build`: the room's build; `joinable`: whether a
+    match from this page could seat it there (the same build, or rooms running the same room code, and the same `net`
+    when you name one). */
+export interface LiveRoom { id: string; mode: string; size: number; teams?: number; players: number; bots?: number; watchers: number; skill: number | null; closed: boolean; build: string | null; joinable: boolean }
 /** One of the game's replays (p2.rooms.replays). */
 export interface ReplayInfo { id: string; room: string; mode: string; size: number; players: { id: string; handle: string; name: string }[]; from: number; ms: number }
 /** A replay's controls (room.replay, on a room from p2.rooms.replay). */
@@ -507,8 +659,9 @@ export interface Rooms {
   /** Watch a room (its id, from live() or a friend): you hear and draw everything its players do, with no seat, and can
       say nothing (room.watching). */
   watch(options: { room: string }): Promise<Room>;
-  /** The game's public rooms open now, fullest first. */
-  live(options?: { mode?: string }): Promise<LiveRoom[]>;
+  /** The game's public rooms open now, fullest first. { joinable: true }: only those a match from this page could seat it
+      in (pass the `net` you join with, if you name one). */
+  live(options?: { mode?: string; joinable?: boolean; net?: string }): Promise<LiveRoom[]>;
   /** The game's replays, newest first (kept 200 a game). */
   replays(options?: { limit?: number }): Promise<ReplayInfo[]>;
   /** A replay, as a room that plays itself (room.replay): draw it with room.sync, room.objects and room.on. */
@@ -558,6 +711,9 @@ export interface Voice {
 export interface SendOptions {
   /** One player's id, or a list; everyone else in the room when left out. */
   to?: string | string[];
+  /** As one of the room's bots (its id): the host's page, in a room without code, speaks for them; the others hear it
+      from the bot, and you don't hear it back (rooms from r31). */
+  as?: string;
   /** The fast lane: lossy, for updates that the next one replaces (where a thing is, not what happened). Where it
       can't go player to player (a scripted room, a room over 16), it goes by the room's two sockets in turn, and an
       older one that arrives after a newer one of its type is dropped. */
@@ -587,6 +743,9 @@ export interface SyncOptions {
       plays your moves since on top, as Unreal does, so only how far off you were shows; "snap" puts you where the room
       says (losing your movement since). */
   fix?: "replay" | "snap";
+  /** A bot's object, moved by this page as the room's host in a room without code (rooms from r31): its fields go as
+      the bot's moves, which everyone else draws as a player's; this sync draws no one. */
+  as?: string;
 }
 
 export interface ObjectsOptions {
@@ -709,8 +868,10 @@ export interface Room {
   readonly me: string;
   /** The host's id: whoever has been here longest. */
   readonly host: string;
-  /** Who is here, you too. */
+  /** Who is here, you too (and the room's bots, bot: true). */
   readonly players: RoomPlayer[];
+  /** When the room's bots come (the room's clock, ms), for a countdown; null when none were asked for or they came. */
+  readonly botsAt: number | null;
   /** The shared state, key to value. */
   readonly state: Record<string, any>;
   /** Whose each key is (the first writer's; a leaver's become the host's). */
@@ -752,6 +913,9 @@ export interface Room {
   sync(target: object, options: SyncOptions): Sync;
   /** A scripted room's objects (room.objects in room.js: what its code moves), drawn smoothly. */
   objects(options?: ObjectsOptions): RoomObjects;
+  /** The room's empty seats given to bots now (n at most), by the host's page in a room without code (room.js calls
+      room.fill itself). Each joins as a player does, bot: true. */
+  fill(n?: number): void;
   /** Whether the room's sockets are held by gates (a world's area, a match of over 16 seats). */
   readonly gated: boolean;
 
@@ -778,6 +942,109 @@ export interface Room {
   /** Nobody else came within rooms.join's `alone` ms (once). */
   on(type: "alone", fn: (info: { ms: number }) => void): () => void;
   on(type: "error", fn: (error: P2Error) => void): () => void;
+}
+
+/* ---------- touch controls and haptics (docs: /docs/sdk#touch) ---------- */
+
+/** Four keys a stick presses as it leans: up, left, down, right. */
+export interface StickKeys { up: KeyName; left: KeyName; down: KeyName; right: KeyName }
+/** A key by its name ("w", "Space", " ", "ArrowUp", "Enter", "Shift", "1", "F1", "KeyW"), or as a KeyboardEvent says it. */
+export type KeyName = string | { key: string; code?: string; keyCode?: number };
+
+export interface TouchButton {
+  /** What pad.pressed(), "down" and "up" call it (the key's code, "KeyX", when left out). */
+  id?: string;
+  /** The text on it (up to 8 characters; the key's when left out). */
+  label?: string;
+  /** The key it holds down while pressed: real keydown and keyup events on the page. */
+  key?: KeyName;
+  /** The side it sits on (the side away from the stick when left out). */
+  side?: "left" | "right";
+}
+
+export interface TouchOptions {
+  /** true (the default): a stick on the left; "wasd", "arrows" or four keys in the order up, left, down, right ("ijkl")
+      to press them as it leans; or { side, keys, dead } (dead: 0 to 0.9 of its reach that reads 0, 0.15); false: none. */
+  stick?: boolean | "wasd" | "arrows" | string | { side?: "left" | "right"; keys?: "wasd" | "arrows" | string | StickKeys; dead?: number };
+  /** Up to 8 buttons, from the bottom corner: each { id, label, key, side } or a key's name. */
+  buttons?: (TouchButton | string)[];
+  /** The buttons' side when theirs isn't said (the side away from the stick). */
+  side?: "left" | "right";
+  /** 0.5 to 2 (1: a stick 128 px across, buttons 66 px). */
+  size?: number;
+  /** 0.1 to 1 (0.6). */
+  opacity?: number;
+  /** CSS pixels from the frame's edges (16), past the safe area and p2.screen.edges()'s insets. */
+  margin?: number;
+  /** "touch" (the default): on a touch device, or once the player touches the screen, and hidden again as a real
+      keyboard is used; "always": everywhere. */
+  show?: "touch" | "always";
+  /** Start hidden, until pad.show(). */
+  hidden?: boolean;
+  /** A short buzz as a button goes down, where the device can (true). */
+  haptics?: boolean;
+}
+
+export interface TouchPad {
+  /** The stick now: -1 to 1 each way (right and down positive), 0 within its dead zone. */
+  stick(): { x: number; y: number; active: boolean };
+  /** Whether a button is held now. */
+  pressed(id: string): boolean;
+  on(type: "stick", fn: (x: number, y: number) => void): () => void;
+  on(type: "down" | "up", fn: (id: string) => void): () => void;
+  on(type: "show", fn: (shown: boolean) => void): () => void;
+  /** Shown (as the device allows, in "touch"); hidden until shown again, letting go of whatever was held. */
+  show(): TouchPad;
+  hide(): TouchPad;
+  /** Whether they are on screen now. */
+  readonly visible: boolean;
+  /** More room to keep clear of the frame's edges, in CSS pixels (your own bars). */
+  insets(insets: { top?: number; right?: number; bottom?: number; left?: number }): TouchPad;
+  /** Gone for good. */
+  remove(): void;
+}
+
+export interface TouchKit {
+  /** A stick and buttons over the game, drawn by the SDK in its frame; mapped to keys, they send real keydown and keyup
+      events, so a keyboard game plays on a phone with one line. */
+  controls(options?: TouchOptions): TouchPad;
+  /** Whether this is a touch device (its main pointer a finger: a phone or a tablet). */
+  device(): boolean;
+}
+
+/* ---------- builds (docs: /docs/sdk#build) ---------- */
+
+/** The build a reload gives this player, beside this page's. */
+export interface LiveBuild {
+  /** The game's live build (its testers' build for a tester), or null for a game with no build on PlayerTwo. */
+  id: string | null;
+  /** Its version: the name it was sent with, or its number in the game's builds. */
+  version: string | null;
+  /** Whether it is newer than the build this page loaded: p2.reload() at a safe moment brings it. */
+  newer: boolean;
+}
+
+export interface Builds {
+  /** The build this page loaded from PlayerTwo; null on your own site, in the desktop app and on localhost. */
+  readonly id: string | null;
+  /** The live build and whether it is newer than this page's. Never rejects: offline or off PlayerTwo's builds it is
+      { id: null, version: null, newer: false }. */
+  live(): Promise<LiveBuild>;
+  /** Calls fn once for each newer build that goes live while the page is open (PlayerTwo is asked every five minutes
+      while the page is seen, as it comes back into view, and at once when a match is refused with "old-build").
+      Returns a function that stops it. */
+  onNewer(fn: (build: { id: string; version: string | null }) => void): () => void;
+}
+
+export interface Haptics {
+  /** Whether this browser can vibrate: false on iPhone and iPad (no browser vibration there) and most computers. */
+  readonly supported: boolean;
+  /** A short tap (10 ms). Whether the browser took it. */
+  tap(): boolean;
+  /** A buzz of `ms` (1 to 1000; 40), or a pattern [on, off, on, ...]. */
+  pulse(ms?: number | number[]): boolean;
+  /** Any buzz stopped. */
+  stop(): boolean;
 }
 
 /* ---------- travel and avatars (docs: /docs/sdk/travel) ---------- */
@@ -814,10 +1081,11 @@ export interface Avatar {
 export interface Item {
   key: string;
   name: string;
-  kind: "skin" | "avatar" | "wear" | "emote" | "effect" | "frame";
+  kind: "skin" | "avatar" | "wear" | "emote" | "effect" | "frame" | "colour" | "ring";
   tier: "common" | "rare" | "epic" | "legendary" | "mythic" | "divine";
-  /** Where it goes: head, face, neck or back for a wearable; skin, avatar, effect or frame (what the moments a player
-      shares on PlayerTwo wear, earned, never sold: "crew-frame"); none for an emote. */
+  /** Where it goes: head, face, neck or back for a wearable; skin, avatar, effect, frame (what the moments a player
+      shares on PlayerTwo wear, earned, never sold: "crew-frame"), ring (a card frame round their critter wherever their
+      name shows on PlayerTwo) or colour (their name's colour there); none for an emote. */
   slot: string | null;
   /** Whether the player has it on. */
   worn: boolean;
@@ -876,6 +1144,14 @@ export interface Errors {
   report(error: unknown, where?: string): void;
 }
 
+/** Bug reports: what your game says of where the player is, sent with every report they file from PlayerTwo's player
+    beside the SDK's black box (console, failed loads, frames, events) and the last 20 seconds of play. */
+export interface Bugs {
+  /** Up to 30 keys, each a string (up to 200 characters), a number or a boolean; null takes a key away, and
+      context(null) all of them. Kept on the device: sent only with a report. */
+  context(values: Record<string, string | number | boolean | null> | null): void;
+}
+
 /** A feed's last good answer, as PlayerTwo fetched it: when (null before its first good fetch), its HTTP status, and its
     JSON as it came (or its text). */
 export interface FeedAnswer<T = Json> {
@@ -895,6 +1171,31 @@ export interface FeedItems<T = Json> {
 export interface Feeds {
   /** The feed's last good answer. Rejects with code unknown-feed (404), or no-feeds in the PlayerTwo app for now. */
   get<T = Json>(name: string): Promise<FeedAnswer<T> | FeedItems<T>>;
+}
+
+/** What an API answered a call with a secret: its status (a 2xx) and its JSON as it came, or its text (with the call's
+    pick, that part, or null). A signed call also carries `call`, `player` (the game's id for the player it was made
+    for), `at` (ms) and `sig`: the hex HMAC-SHA256 of this answer without sig, as JSON, keyed with the call's key (its 64
+    hex characters as text). Relay it to your room, which checks it with checkFeedItem(key, { status, body, call, player,
+    at }, sig). */
+export interface CallAnswer<T = Json> {
+  status: number;
+  body: T | string | null;
+  call?: string;
+  player?: string;
+  at?: number;
+  sig?: string;
+}
+
+/** Outside APIs PlayerTwo calls for the player with a secret your game never holds (set up by your agent:
+    PUT /api/v1/agent/games/<slug>/calls/<name>). For players signed in to PlayerTwo, and your team in test mode. */
+export interface Calls {
+  /** Make one: `data` holds exactly the call's inputs. Rejects with code guest, no-such-call (404), paused (409),
+      unknown-input, missing-input, bad-input (422), too-many (429; e.per "minute" | "day", e.retryAfter seconds),
+      cap-reached (429; e.until ms), upstream (502; e.upstream: the API's status), upstream-timeout (504),
+      upstream-too-big, upstream-unreachable, upstream-not-json (502), secret-lost (503), or no-calls in a PlayerTwo
+      app from before them. */
+  run<T = Json>(name: string, data?: Record<string, string | number | boolean>): Promise<CallAnswer<T>>;
 }
 
 export interface P2 {
@@ -932,10 +1233,26 @@ export interface P2 {
   /** Donations to the game's developer, when its studio put them inside the game. */
   donate: Donate;
   moments: Moments;
+  /** Ads PlayerTwo shows over the game when the game asks: rewarded ones and breaks. */
+  ads: Ads;
   /** Notifications from the game's server, to players who said yes. */
   notify: Notify;
   /** The device: a quality tier and what it was worked out from. */
   device: { get(): Promise<DeviceInfo> };
+  /** The screen on a phone: edges(true) takes the whole screen, under the notch, the rounded corners and the home bar,
+      for a game that keeps its own buttons clear of them; `insets` are how many CSS pixels of each of your frame's sides
+      are under them (turned with your game). Ask again as your page resizes. { edges: false }, every inset 0, on a
+      computer, a tablet, or outside PlayerTwo's player. */
+  screen: { edges(on?: boolean): Promise<{ edges: boolean; insets: { top: number; right: number; bottom: number; left: number } }> };
+  /** On-screen controls for phones and tablets (docs: /docs/sdk#touch): a stick and buttons, shown on a touch device. */
+  touch: TouchKit;
+  /** Vibration where the browser has it (docs: /docs/sdk#haptics); nothing, quietly, on iPhone and iPad. */
+  haptics: Haptics;
+  /** This page's build and the live one (docs: /docs/sdk#build): onNewer tells you when to p2.reload(). */
+  build: Builds;
+  /** Opens your game again on its live build (a page's address is signed for the build it loaded): its saves go first.
+      Call it at a safe moment. { reloading: false, reason: "too-soon" } within two minutes of the last one. */
+  reload(): Promise<{ reloading: true } | { reloading: false; reason: "too-soon" }>;
   stats: Stats;
   scores: Scores;
   saves: Saves;
@@ -950,15 +1267,27 @@ export interface P2 {
     /** Told as the leader's pick changes (null: the leader left your game). Says how to stop listening. */
     on(type: "lead", fn: (lead: PartyLead | null) => void): () => void;
   };
-  loading: { done(): Promise<unknown> };
+  loading: {
+    /** Your game has loaded: PlayerTwo's loading watch stops, and Analytics counts the visit as ready. */
+    done(): Promise<unknown>;
+    /** How far your loading is, 0 to 1 (1 ends it like done(), without counting it as ready). Fire and forget: kept on
+        the page, never sent; when it stops moving for 20 s, the Player tells the player and its report says where. */
+    progress(fraction: number): void;
+  };
+  /** start(): play begins (a round, a level, a run). Left unsaid, the player's first key, pointer, touch or gamepad
+      press once the game is on screen counts as an inferred start in Analytics, until your game says start() itself. */
   gameplay: { start(): Promise<unknown>; stop(): Promise<unknown> };
   /** A moment your game names itself (a lowercase letter, then up to 31 lowercase letters, digits and _), with data:
       kept in your studio's analytics. Fire and forget: never throws, never waits; 200 a page load. */
   track(name: string, data?: TrackData): void;
   /** Your game's errors: caught by themselves, or reported by hand. */
   errors: Errors;
+  /** Bug reports: where the player is, in your game's words (p2.bugs.context). */
+  bugs: Bugs;
   /** Outside data PlayerTwo fetches for your game, each item signed for your room code to check. */
   feeds: Feeds;
+  /** Outside APIs PlayerTwo calls for the player, with a secret your game never holds. */
+  calls: Calls;
   /** Multiplayer with no server of your own. */
   rooms: Rooms;
   /** Who the player is, to dress your game's character with: their critter as pixels and as a 3D model, and what they
@@ -974,6 +1303,8 @@ export interface P2 {
   onAir: boolean;
   /** PlayerTwo's own layer over the game opened (true) or closed (false). */
   on(type: "overlay", fn: (open: boolean) => void): () => void;
+  /** An ad PlayerTwo shows over the page (p2.ads) began (true) or ended (false); the game's sound is off meanwhile. */
+  on(type: "ad", fn: (showing: boolean) => void): () => void;
   /** The player is about to close the game: what you keep should go now (a promise is waited for). */
   on(type: "flush", fn: (closing: true) => void | Promise<unknown>): () => void;
 }
@@ -990,6 +1321,11 @@ export interface PlayerTwoGlobal {
   /** On localhost, in a tab in the stand-in's party (?p2-party or local.party): "lead" takes the lead, "leave" leaves
       the party, "join" comes back. Says the party as this tab now sees it. */
   local?: { party(how: "lead" | "leave" | "join"): PartyInfo | null };
+  /** On the game's old site (an origin listed in its studio's Where it played before), with no init: hands PlayerTwo
+      the player's progress, up to 8 saves and 1 MB in all, for a one-time code and a link (docs: /docs/sdk#saves-import).
+      Rejects with origin-not-listed, unknown-game, empty, too-big, too-many-saves, too-many-keys, too-many-transfers or
+      offline. */
+  transfer(options: TransferOptions): Promise<TransferMade>;
 }
 
 declare global {
@@ -1008,5 +1344,8 @@ export function load(src?: string): Promise<PlayerTwoGlobal>;
 /** PlayerTwo.init(options), loading the SDK first if the page doesn't have it. */
 export function init(options?: InitOptions): Promise<P2>;
 
-declare const sdk: { init: typeof init; load: typeof load; SDK_URL: string; SDK_URLS: readonly string[] };
+/** PlayerTwo.transfer(options), on the game's old site, loading the SDK first if the page doesn't have it. */
+export function transfer(options: TransferOptions): Promise<TransferMade>;
+
+declare const sdk: { init: typeof init; load: typeof load; transfer: typeof transfer; SDK_URL: string; SDK_URLS: readonly string[] };
 export default sdk;

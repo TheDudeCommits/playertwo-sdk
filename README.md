@@ -65,6 +65,8 @@ P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game
 | [`examples/trophies-and-leaderboard`](./examples/trophies-and-leaderboard) | One HTML file: a trophy and a leaderboard with the script tag |
 | [`examples/multiplayer-room`](./examples/multiplayer-room) | A room with `room.sync`, messages, shared state and a server-side `room.js` |
 | [`docs/`](./docs) | [getting started](./docs/getting-started.md), [every SDK call](./docs/sdk.md), [rooms](./docs/rooms.md), [in-game purchases](./docs/purchases.md), [hosting](./docs/hosting.md), [the CLI](./docs/cli.md), [agents and MCP](./docs/agents-and-mcp.md), [fees](./docs/fees.md) |
+| [`docs/reference`](./docs/reference) | The live docs as Markdown, word for word (made from the pages themselves): [every SDK call](./docs/reference/sdk.md), [a game on its own site](./docs/reference/sdk-connect.md), [avatars, travel and parties](./docs/reference/sdk-travel.md), [Unity and Godot](./docs/reference/sdk-engines.md), [hosting](./docs/reference/hosting.md), [webhooks](./docs/reference/webhooks.md) |
+| [`CHANGELOG.md`](./CHANGELOG.md) | Every change to the SDK, newest first |
 
 ## For AI agents: the MCP server
 

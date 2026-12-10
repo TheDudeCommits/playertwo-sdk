@@ -45,6 +45,12 @@ export interface Player {
   /** (r29) What they own of the game's store, read from PlayerTwo as they take their seat in a room of a game that
       sells, and again when they buy in the room (onOwned); null when the game sells nothing or it couldn't be read. */
   owned: Owned | null;
+  /** (r31) One of the room's bots (a page's rooms.join({ bots: { after } })): kind "bot", an id "bot-1", a name and a
+      creature of its own, the players' mean level and rating. Your code moves it (room.move); it sends nothing. */
+  bot?: true;
+  /** (r31) In onJoin: the id of the bot whose seat this player took (its onLeave came just before, why "replaced"),
+      so you can hand them its place. */
+  took?: string;
 }
 
 /** What a player owns of the game's store (r29): the keys of the products they own (a consumable while they have
@@ -77,8 +83,15 @@ export interface Room<D extends object = Record<string, any>> {
     get<T = any>(key: string): T | undefined;
     set(key: string, value: Json | undefined): void;
   };
-  /** Take a player out of the room. */
+  /** Take a player out of the room (a bot too). */
   kick(id: string, why?: string): void;
+  /** (r31) Move one of the room's bots, as a page's room.sync moves its player: by the field names the players' pages
+      use (those it doesn't name stay as they were), or a list in their order. Every page draws it as a player.
+      Throws for a player who isn't a bot; false when it came by name and no page has said its fields yet. */
+  move(id: string, values: SyncValues | number[]): boolean;
+  /** (r31) The room's empty seats (each team's in turn) given to bots now, n at most: each joins (onJoin, player.bot).
+      Bots come once: a seat a player leaves later stays empty unless you fill again. */
+  fill(n?: number): void;
   /** Where a player (or an object, by its key) was at the room's time `at` (from the last second), by field name: with
       the time a shot was seen at (the page's sync.seen(id) or objects.seen(key)), judge the hit as the shooter saw it.
       null: nothing of it. */
@@ -91,7 +104,8 @@ export interface Room<D extends object = Record<string, any>> {
       with the number of their last input it ran; their page runs its inputs again from it when it had them elsewhere. */
   confirm(id: string, state: Json): void;
   /** A match's outcome, best first (each place an id, or a list of those level), or ids by score: every player's rating
-      moves by it (Elo, every two compared), as player.rating, and players are matched by it ({ skill: true }). */
+      moves by it (Elo, every two compared), as player.rating, and players are matched by it ({ skill: true }). Bots
+      are left out (r31): the players between them keep their order. */
   result(places: (string | string[])[] | Record<string, number>): void;
   /** Closed to matching while a match is under way (false: a seat by the room's id is refused too, not-open), and open
       again so its empty places are filled (true). */
@@ -101,10 +115,10 @@ export interface Room<D extends object = Record<string, any>> {
   /** Move a player to a team (1 to room.teams): every page hears "team". False when there is no such player or team. */
   team(id: string, team: number): boolean;
   /** A trusted score for a player on one of the game's leaderboards (kept if it is their best), as the game's own server
-      sends it: the way onto a board only its server may send to. Errors show in the studio. */
-  score(id: string, board: string, value: number): void;
-  /** One of the game's trophies for a player, as its own server gives it (server-only ones too). */
-  trophy(id: string, key: string): void;
+      sends it: the way onto a board only its server may send to. Errors show in the studio. False for a bot (r31). */
+  score(id: string, board: string, value: number): boolean;
+  /** One of the game's trophies for a player, as its own server gives it (server-only ones too). False for a bot. */
+  trophy(id: string, key: string): boolean;
   /** Keep the room as a replay from now (true), until record(false) or the room closes (up to 30 minutes). */
   record(on?: boolean): void;
   /** What your code moves (enemies, projectiles, a platform), drawn smoothly on every page (room.objects() there):
@@ -125,7 +139,9 @@ export interface Room<D extends object = Record<string, any>> {
       the room has the edge): in the region nearest the furthest of them, every page moved there by itself
       ("reconnecting", "reconnected", "moved"). Your code starts again there as after a restart, with room.data and the
       shared state (onCreate doesn't run again; what lives only in your module's own variables doesn't come along).
-      Players near each other stay where they are; once a minute at most. Call it as a match starts, say. It waits
+      Players near each other stay where they are; once a minute at most. Call it as a match starts, say. With one
+      player in the room (rooms from r30), it moves toward them when the room is far from them (by itself a room moves
+      only between two or more: call it at a moment a reconnect doesn't hurt, between points or in a menu). It waits
       until every player has a measured round trip, and the room it opens goes back where it was, once, when the
       furthest player isn't at least 10 ms faster there (then it doesn't move by itself again). It picks only wnam,
       enam, weur, apac and oc by itself. `{ region }` names one instead, not checked or undone. */
@@ -146,8 +162,8 @@ export interface Room<D extends object = Record<string, any>> {
     keys(prefix?: string, limit?: number): string[];
   };
   /** Keep what the game knows of a player on PlayerTwo's servers, for good (up to 64 KB): their player.saved in any
-      of the game's rooms and worlds from then on. null forgets it. */
-  save(id: string, data: Json | null): void;
+      of the game's rooms and worlds from then on. null forgets it. False for a bot, which keeps nothing (r31). */
+  save(id: string, data: Json | null): boolean;
   /** The room's clock (ms), the same as the pages' room.now(). */
   now(): number;
   /** To the room's log, in your studio. */
@@ -167,7 +183,7 @@ export interface RoomScript<D extends object = Record<string, any>> {
       (what lives only in your module's variables, and room.objects, start empty: set them again from room.data). */
   onStart?(room: Room<D>): void;
   onJoin?(room: Room<D>, player: Player): void;
-  /** why: "left", "dropped", "kicked", ... */
+  /** why: "left", "dropped", "kicked", "replaced" (a bot whose seat a player took, r31), ... */
   onLeave?(room: Room<D>, player: Player, why: string): void;
   /** What a page sent with room.send(type, data). */
   onMessage?(room: Room<D>, player: Player, type: string, data: Json): void;
