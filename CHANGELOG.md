@@ -2,6 +2,10 @@
 
 Every change to the SDK (its runtime at https://playertwo.plus/sdk/v1.js, the npm packages and the engines' bridges), newest first, as PlayerTwo's public changelog has it (https://playertwo.plus/changelog, which also has the platform's and PlayerTwo DB's). The runtime is served from one address and changes for every game the day it ships; the npm package carries its types and README.
 
+## 2026-12-10
+
+- **playertwo-sdk 0.2.20** (new). Its README now covers every call of the SDK, and how the SDK works: one script, a sign-in that never reaches the game, your own servers, and the multiplayer rooms.
+
 ## 2026-12-08
 
 - **playertwo-sdk 0.2.19** (new). Adds the types and README docs for p2.build: which build a game is on, whether a newer one is live, and onNewer.
