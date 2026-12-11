@@ -106,6 +106,7 @@ Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `Pla
 ### In your game
 
 - One script tag, or npm: https://playertwo.plus/docs/sdk#call-init (PlayerTwo.init, PlayerTwo.ready, PlayerTwo.env, PlayerTwo.v, p2.env, p2.player, p2.game, p2.call)
+- In PlayerTwo's iPhone app: the game knows, and its store sells through the app's own sheets: https://playertwo.plus/docs/sdk#call-init (p2.app)
 - Building without PlayerTwo: https://playertwo.plus/docs/sdk#start-local (PlayerTwo.local)
 - Unity WebGL and Godot web: the same calls from C# and GDScript: https://playertwo.plus/docs/sdk/engines
 - Who is playing: https://playertwo.plus/docs/sdk#call-me (p2.me)
@@ -114,6 +115,7 @@ Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `Pla
 - "Beat my score" links from your leaderboard screen: https://playertwo.plus/docs/sdk#challenges (p2.scores.challenge)
 - Stats: https://playertwo.plus/docs/sdk#call-stats (p2.stats, p2.stats.get, p2.stats.set, p2.stats.add)
 - Cloud saves: https://playertwo.plus/docs/sdk#call-saves (p2.saves, p2.saves.list, p2.saves.get, p2.saves.put, p2.saves.delete)
+- A studio's games together: one player id, saves they share, products bought once for all: https://playertwo.plus/docs/sdk#studio (p2.studio, p2.studio.id, p2.studio.player, p2.studio.saves, p2.studio.saves.get, p2.studio.saves.set, p2.studio.saves.list, p2.studio.saves.on)
 - Progress from before PlayerTwo: players bring it from your old site or your database: https://playertwo.plus/docs/sdk#saves-import (p2.saves.import, PlayerTwo.transfer, server.transfers)
 - Add-ons: https://playertwo.plus/docs/sdk#addons (p2.addons, p2.addons.list, p2.addons.has)
 - In-game purchases: your studio's products, or your own prices: https://playertwo.plus/docs/sdk#purchases (p2.store, p2.store.list, p2.store.owned, p2.store.buy, p2.store.pay, p2.store.access, p2.store.sold)

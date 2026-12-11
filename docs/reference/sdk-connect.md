@@ -85,6 +85,8 @@ _An identity's claims_
 | `h`, `name`, `pic`, `lvl` | Their handle, their name, their picture's address (or null) and their level, as their public profile shows them. |
 | `kind` | `full` (the game is theirs), `demo`, or `test` (you, or PlayerTwo’s admins). |
 | `sid` | The play session it came from. |
+| `std` | Your game’s studio: its handle, as `p2.studio.id` says it ([A studio’s games together](https://playertwo.plus/docs/sdk#studio)). |
+| `ssub` | The player’s id for every game of your studio: the same in each, different in every other studio’s games (`p2.studio.player`). Key data your games share by it, and a player’s data in one game by `sub`. |
 | `iat`, `exp` | When it was made, and when it runs out: ten minutes on. |
 
 > Check the signature, `iss`, `aud`, `typ` and `exp` every time. PlayerTwo never tells a game a player’s email or anything about their balance, and neither does the identity.

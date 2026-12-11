@@ -77,6 +77,7 @@ p2.test    // true while its developer (or an admin) tests it: see Test mode
 p2.demo    // true in a demo: demos earn no trophies
 p2.params  // the invite params the player came with, or null
 p2.env     // the same as PlayerTwo.env: "p2" | "local" | "disabled"
+p2.app     // "ios" in PlayerTwo's iPhone app, else null
 p2.call("trophies.list")  // any call by its name: the helpers here are these
 
 PlayerTwo.ready  // a promise of the same p2, once init has run (for code that starts before or apart from it)
@@ -84,6 +85,8 @@ PlayerTwo.v      // 1: this script's version
 ```
 
 The player’s `id` is the same every time for your game, and different in every other game, so games can’t line up their players with each other’s. Their handle and name are public. PlayerTwo never tells a game a player’s email or anything about their balance.
+
+`p2.app` is `"ios"` while your game plays in PlayerTwo’s iPhone app. There `p2.store.buy` and `p2.store.pay` open the app’s own pay sheet and pay from the player’s Balance. A few things are off in the app and answer as off: donations (`p2.donate.available()` is false), ads, notifications, travel and PlayerTwo’s shop screen (`p2.store.open()` rejects `no-store`). Inside the app, never send the player to a price or a page on the web to buy something (Apple’s rule 3.1.1).
 
 ### me
 
@@ -283,6 +286,32 @@ for (const k in t.local ?? {}) localStorage.setItem(k, t.local[k]); // auto mode
 - A guest is refused (403 `guest`): ask them to sign up first with `p2.signUp`, then import. While you test (`p2.test`) a claim uses nothing up: the code and the account stay as they were. On localhost the stand-in answers any code with `init`’s `local.transfer` (`{ saves, local, account }`).
 - A transfer holds up to 8 saves and 1,000 localStorage keys, 1 MB in all (413 `too-big`). From browsers, 20 an hour from one address; from your server, 3,000 an hour; up to 256 MB of a game’s progress waiting unclaimed (429 `too-many-transfers`). A page not listed is refused (403 `origin-not-listed`). A session tries 10 codes in 10 minutes, a player 30 a day.
 - Anyone can make their old site’s storage say anything, so trust what comes in as much as you trusted it there. For progress that matters (ranks, purchases), make transfers on your server, from your database.
+
+### A studio's games together
+
+Every game of one studio is told the same id for its player, and shares a set of saves for them, so what a player makes or unlocks in one of your games follows them into the others with nothing for them to do (a character made in one, worn in the next). Products your studio shares are listed, owned and sold in every one of its games ([Shared by the studio](https://playertwo.plus/docs/sdk#store-shared)).
+
+```
+if (p2.studio) {                         // null on an older SDK or where PlayerTwo doesn't say it: keep your own per-game data
+  p2.studio.id                            // "dude-games": your studio's handle
+  p2.studio.player                        // the player's id in every game of your studio (different in other studios')
+  const { data, rev } = await p2.studio.saves.get("characters");   // data: text or null, rev: 0 when never written
+  const next = { ...JSON.parse(data ?? "{}"), made: [...] };
+  try { await p2.studio.saves.set("characters", JSON.stringify(next), { rev }); }   // { rev } after it
+  catch (e) { if (e.code === "conflict") { /* another game or tab wrote first: get again, merge, set again */ } }
+  p2.studio.saves.on("change", (slot) => reload(slot));   // another of your games, or tab, wrote one
+  await p2.studio.saves.set("characters", null, { rev });     // empties a slot
+  const { slots } = await p2.studio.saves.list();             // [{ slot, rev, size, at }]
+}
+```
+
+- **The player’s studio id**, `p2.studio.player`, is the same in every game of your studio and different in every other studio’s games, as `p2.player.id` is per game. Your servers get it signed: `p2.identity()` carries `std` (your studio) and `ssub` (that id), and so do receipts ([an identity’s claims](https://playertwo.plus/docs/sdk/connect#identity-claims)). The check with your game key answers `studio: { id, player }` beside the player.
+- **Studio saves**: 8 slots of text per player per studio, up to 1 MB each (`JSON.stringify` an object first; `bad-data` otherwise), as a game’s saves. A slot’s name is 1 to 40 letters, numbers, dots, dashes or underscores.
+- **The rev** goes up by one with every write (emptying a slot too). `set` with `{ rev }`, the one `get` gave you (0 for an empty slot), is refused with `conflict` (409, `e.rev` the one there now) when another game or tab wrote in between, so two never overwrite each other. Without `rev`, the write wins whatever is there. A ninth slot is refused with `full` (409): empty one first.
+- **“change”**: `p2.studio.saves.on("change", fn)` calls `fn(slot)` as another of your studio’s games, or another tab, writes a slot in this browser, and as the player comes back to the tab after one was written elsewhere (another device), for the slots this browser read. It says how to stop listening.
+- **Offline**: PlayerTwo’s player keeps a copy of each slot your game read or wrote in this browser. When PlayerTwo can’t be reached, `get` answers from it and `set` keeps the write there (both with `offline: true`), and it goes up once PlayerTwo answers again, made on the rev it read. If another game or device wrote the slot in between, the newer save stays, the write made offline is dropped, and your game hears “change” for that slot. A slot too big for the browser’s own storage isn’t copied.
+- **Guests** (a card on X, Instagram’s browser) have studio saves too, kept by PlayerTwo for that browser and shared by your studio’s games they play in it. When they sign up, each one goes to their account wherever the account has nothing in that slot, as a game’s saves do. Their `p2.studio.player` is a guest’s, and becomes their account’s once they sign in.
+- **Where**: in PlayerTwo’s player on the web (Instagram’s browser too) and a card on X. In the app on a computer, PlayerTwo’s iPhone app for now, and with an SDK from before 2026-12-11, there is no `p2.studio`: fall back to your game’s own [saves](https://playertwo.plus/docs/sdk#call-saves). On localhost the stand-in (`?p2=1`) says `{ id: "local-studio", player: "local-studio-player" }` and keeps studio saves in that origin’s localStorage, so your games served from one origin share them, and another tab’s write is heard as “change”.
 
 ### Presence
 
@@ -817,6 +846,7 @@ _Codes a refusal carries_
 | `revoked` | 403 | PlayerTwo took this trophy back from this player. |
 | `read-first` | 409 | Read the slot before saving over it. |
 | `version` | 409 | Another device saved in between; e.version is the one there now. |
+| `conflict` | 409 | A studio save another game or tab wrote in between (p2.studio.saves.set with { rev }); e.rev is the one there now. |
 | `full` | 409 | Eight save slots (or 200 stats) already. |
 | `too-big` | 413 | A save is up to 1 MB. |
 | `out-of-range` | 422 | A score outside the board's bounds. |
@@ -1635,6 +1665,17 @@ _What a product can be_
 - Only a player who may buy in the game can ([Who may buy](https://playertwo.plus/docs/sdk#store-access); `no-game` otherwise), and a game has products once it is in the store.
 - **How many players own each**: `p2.store.list()` gives every product’s `owners` ([below](https://playertwo.plus/docs/sdk#store-counts)).
 
+### Shared by the studio
+
+A product can belong to every game of your studio: an item, skin, mod or pack a player bought in one of your games is theirs in all of them (a character’s outfit, an unlocked set). Tick _Shared by the studio_ on it in your studio, or send `studio: true` from your agent (`POST /api/v1/agent/games/<slug>/products`, MCP `define_product`).
+
+- `p2.store.list()` and `p2.store.owned()` in every game of the studio include it, after the game’s own products, marked `studio: true`; `p2.store.buy(key)` sells it from any of them; your server’s `GET /api/v1/sdk/server/store` counts it for each.
+- Sharing one makes every purchase of it count everywhere, those made before too. Once a player has it, it stays shared (409 `studio-owned`).
+- Its key is your studio’s alone: it can’t be shared while another game of the studio sells a product by that key, and no game of it can make one by the key of a shared one (409 `studio-key`). Rename one first.
+- An item, skin, mod or pack only (422 `bad-studio`): a consumable (coins) stays its game’s, and so does an add-on on a game’s page. A shared pack holds shared products only; a product in a shared pack stays shared.
+- Its receipt carries `std`, `ssub` and `shared: true`, and checks out for every game of the studio ([Receipts](https://playertwo.plus/docs/sdk#store-receipts)). The money and its numbers count in the game it was sold in; its owners show in the game that made it.
+- Its own game’s rules hold where it is bought: the player needs to be able to buy in the game they play ([Who may buy](https://playertwo.plus/docs/sdk#store-access)), and each game’s daily deal is one of its own products.
+
 ### Who may buy
 
 Owning a game and playing it free are separate. Any player who may play your game may buy inside it, and what they buy stays theirs: it works whenever they can play again. `p2.store.access()` says where your player stands, so your game can say “buy the game to keep playing” at the right time.
@@ -1748,9 +1789,11 @@ _What a receipt says_
 | `pay` | The payment's id; null for a test. |
 | `test` | A test purchase: nothing was paid. |
 | `sid` | The play session it was bought in. |
+| `std · ssub` | Your studio (its handle), and the player’s id for every game of it ([A studio’s games together](https://playertwo.plus/docs/sdk#studio)). |
+| `shared` | A product your studio shares ([Shared by the studio](https://playertwo.plus/docs/sdk#store-shared)): `true`. Such a receipt is good for every game of the studio: `aud` is the game it was bought in. |
 | `iat · exp` | When it was signed, and an hour later (seconds). |
 
-The check answers `{ valid: true, player: { id }, product: { key, kind, n }, count?, payment, amount, test, at, exp }`, for a charge `{ valid: true, player: { id }, charge: { id, name, ref }, payment, amount, test, at, exp }`, or `{ valid: false, code, why }` with code `malformed`, `unknown-key`, `bad-signature`, `expired`, `wrong-game`, `not-paid`, `held` (a payment dispute holds the money that paid it: don’t give it yet), `reversed` (taken back after a dispute or chargeback) or `not-a-receipt`.
+The check answers `{ valid: true, player: { id }, product: { key, kind, n, shared? }, count?, payment, amount, test, at, exp, studio: { id, player }, boughtIn? }` (a shared product’s receipt from another game of your studio: `player.id` the player’s id for the game that asks, `boughtIn` the game it was bought in), for a charge `{ valid: true, player: { id }, charge: { id, name, ref }, payment, amount, test, at, exp }`, or `{ valid: false, code, why }` with code `malformed`, `unknown-key`, `bad-signature`, `expired`, `wrong-game`, `not-paid`, `held` (a payment dispute holds the money that paid it: don’t give it yet), `reversed` (taken back after a dispute or chargeback) or `not-a-receipt`.
 
 ### Your server's calls
 

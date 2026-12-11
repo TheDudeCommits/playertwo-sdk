@@ -2,6 +2,10 @@
 
 Every change to the SDK (its runtime at https://playertwo.plus/sdk/v1.js, the npm packages and the engines' bridges), newest first, as PlayerTwo's public changelog has it (https://playertwo.plus/changelog, which also has the platform's and PlayerTwo DB's). The runtime is served from one address and changes for every game the day it ships; the npm package carries its types and README.
 
+## 2026-12-11
+
+- **Your studio's games, together** (new). Every game of one studio now knows a player by the same studio id (p2.studio.player) and shares eight save slots for them (p2.studio.saves), so a character made in one of your games is there in the next with nothing for the player to do. A write made on an old copy is refused instead of overwriting, your other games and tabs hear when a slot changes, it works offline and catches up after, and a guest's studio saves move to their account when they sign up. Identities and receipts now carry std and ssub, the studio and that id, for your servers.
+
 ## 2026-12-10
 
 - **playertwo-sdk 0.2.20** (new). Its README now covers every call of the SDK, and how the SDK works: one script, a sign-in that never reaches the game, your own servers, and the multiplayer rooms.

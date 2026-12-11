@@ -230,6 +230,8 @@ export interface Product {
   qty?: number;
   /** A pack's: the keys of the products it gives. */
   contents?: string[];
+  /** Shared by its studio (docs: /docs/sdk#store-shared): listed, owned and sold in every game of the studio. */
+  studio?: true;
   owned: boolean;
   /** A consumable's: how many the player has. */
   count?: number;
@@ -476,6 +478,33 @@ export interface Challenge {
   text: string;
   /** Made by the stand-in (local mode): not a real link. */
   local?: true;
+}
+
+/** A studio's scope (docs: /docs/sdk#studio): the same player id, and one set of saves, in every game of a studio. */
+export interface Studio {
+  /** The studio's handle, as PlayerTwo.plus shows it ("dude-games"); `std` in identities and receipts. */
+  id: string;
+  /** The player's id in every game of this studio: the same in each, different in other studios' games; `ssub` in
+      identities and receipts. */
+  player: string;
+  saves: StudioSaves;
+}
+
+/** Saves every game of a studio shares: 8 slots of text per player, up to 1 MB each. */
+export interface StudioSaves {
+  /** The slot's text (null when empty) and its rev (0 for a slot never written). `offline` when PlayerTwo couldn't be
+      reached and this browser's copy answered. */
+  get(slot: string): Promise<{ data: string | null; rev: number; offline?: true }>;
+  /** Text (JSON.stringify an object first), or null to empty the slot. With { rev }, the one get() gave, a write made by
+      another game or tab since is refused: rejects with code "conflict" (409) and e.rev, the rev there now. Without it,
+      the write wins. Also rejects with too-big (413), full (409: 8 slots), bad-data or bad-slot (422). `offline` when it
+      was kept in this browser to go up once PlayerTwo answers again. */
+  set(slot: string, data: string | null, options?: { rev?: number }): Promise<{ rev: number; offline?: true }>;
+  /** The slots that hold something. */
+  list(): Promise<{ slots: { slot: string; rev: number; size: number; at: number }[]; max: number; maxBytes: number; offline?: true }>;
+  /** "change": fn(slot) as another of the studio's games, or another tab, writes a slot (and, as the tab is seen again,
+      one written on another device). Returns a function that stops listening. */
+  on(type: "change", fn: (slot: string) => void): () => void;
 }
 
 export interface Saves {
@@ -1200,8 +1229,17 @@ export interface Calls {
 
 export interface P2 {
   env: Env;
+  /** "ios" while the game plays in PlayerTwo's iPhone app, else null. There p2.store.buy and p2.store.pay open the app's
+      own pay sheet, paid from the player's Balance; donations, ads, notifications, travel and the shop screen
+      (p2.store.open rejects "no-store") answer as off. Never send the player to a price on the web from inside it
+      (Apple's rule 3.1.1). */
+  app: "ios" | null;
   player: Player | null;
   game: Game | null;
+  /** The game's studio and the player's id for every game of it, with saves they share (docs: /docs/sdk#studio). Null
+      (or absent, before playertwo-sdk 0.2.21) where PlayerTwo doesn't say it: the app on a computer, the iPhone app
+      for now, an older player page. Fall back to the game's own data then. */
+  studio?: Studio | null;
   /** True while its developer (or an admin) plays. */
   test: boolean;
   /** True in a demo: demos earn no trophies. */

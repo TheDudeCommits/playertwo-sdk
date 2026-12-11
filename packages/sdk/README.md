@@ -90,6 +90,7 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | "Beat my score" links from your leaderboard screen | `p2.scores.challenge(board)` | [challenges](https://playertwo.plus/docs/sdk#challenges) |
 | Stats | `p2.stats.get()`, `.get(key)`, `.set(key, n)`, `.add(key, n?)` | [call-stats](https://playertwo.plus/docs/sdk#call-stats) |
 | Cloud saves (8 slots, 1 MB each) | `p2.saves.list()`, `.get(slot)`, `.put(slot, data, { version })`, `.delete(slot)` | [call-saves](https://playertwo.plus/docs/sdk#call-saves) |
+| A studio's games together: one player id and shared saves (8 slots of text, 1 MB each) | `p2.studio.id`, `.player`, `p2.studio.saves.get(slot)`, `.set(slot, text, { rev })`, `.list()`, `.on("change", fn)` | [studio](https://playertwo.plus/docs/sdk#studio) |
 | Progress from before PlayerTwo (one-time codes) | `transfer({ game, local, saves, account })` on your old site, `p2.saves.import(code?)` in the game | [saves-import](https://playertwo.plus/docs/sdk#saves-import) |
 | Add-ons (sold on the game's page) | `p2.addons.list()`, `p2.addons.has(key)` | [addons](https://playertwo.plus/docs/sdk#addons) |
 | In-game purchases | `p2.store.list({ coming })`, `.owned()`, `.access()`, `.sold(refs)`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
@@ -115,6 +116,7 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | The overlay, and closing | `p2.on("overlay", fn)`, `p2.on("flush", fn)` | [call-overlay](https://playertwo.plus/docs/sdk#call-overlay) |
 | On air in the Plaza | `p2.onAir` | [call-air](https://playertwo.plus/docs/sdk#call-air) |
 | Test mode and demos | `p2.test`, `p2.demo` | [test](https://playertwo.plus/docs/sdk#test) |
+| In PlayerTwo's iPhone app: the store sells through the app's own pay sheet, and donations, ads and the shop screen are off | `p2.app` | [call-init](https://playertwo.plus/docs/sdk#call-init) |
 | The player's avatar, 2D and 3D | `p2.avatar()`, `p2.items.list()` | [travel#avatar](https://playertwo.plus/docs/sdk/travel#avatar) |
 | Travel with the party | `p2.travel.to(slug, { params, place })`, `.home()`, `.links()` | [travel#travel](https://playertwo.plus/docs/sdk/travel#travel) |
 | Play as a party: the leader decides | `p2.party.get()`, `.lead()`, `.on("lead", fn)` | [travel#party-play](https://playertwo.plus/docs/sdk/travel#party-play) |
@@ -245,6 +247,10 @@ keys at https://playertwo.plus/.well-known/p2-keys.json) and your studio's webho
 - **Seasons:** a product's `onSaleFrom` and `onSaleUntil` take it on and off sale by themselves, and its owners keep it.
   `p2.store.list({ coming: true })` lists the ones not on sale yet, `coming: true`, never buyable.
 - **Packs:** a pack can be sold only to a player who owns none of its pieces (`noneOwned`).
+- **Shared by the studio:** an item, skin, mod or pack marked `studio: true` (in your studio, or from your agent) is
+  listed, owned and sold in every game of your studio, `studio: true` in `list()`; bought in any of them, it's the
+  player's in all, purchases from before it was shared too. Its receipt carries `std`, `ssub` and `shared: true` and
+  checks out for every game of the studio.
 - **First purchase:** a product can be sold only as a player's first purchase in the game, and so once
   (`firstPurchase`, a starter pack): `list()` says `eligible` for the player, and `buy` rejects `bought-before` once
   they've bought anything in the game.
