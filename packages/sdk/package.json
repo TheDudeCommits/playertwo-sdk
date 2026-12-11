@@ -1,6 +1,6 @@
 {
   "name": "playertwo-sdk",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "SDK for HTML5 and browser games on PlayerTwo (playertwo.plus): trophies, leaderboards, stats, cloud saves, in-game purchases, donations to the developer, your own events and errors in your analytics, feeds of outside data, calls to outside APIs with a secret, ads (rewarded and breaks), voice chat and multiplayer rooms with server-side room code.",
   "keywords": [
     "playertwo",

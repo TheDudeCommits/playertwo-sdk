@@ -378,6 +378,44 @@ export interface Moments {
   offer(): Promise<{ offered: boolean; shared: boolean }>;
 }
 
+/** What p2.clips.mark() answers: the clip was kept, or why not. */
+export type ClipKept = { kept: true } | { kept: false; why: "off" | "hidden" | "soon" | "limit" | "short" };
+/** How the game's clips are made (p2.clips.setup). */
+export interface ClipSetup {
+  /** How long a clip runs, 15 to 30 seconds (20 at first). */
+  seconds: number;
+  /** Whether PlayerTwo also keeps a clip on its own for a new best or an Epic or rarer trophy (true at first). */
+  auto: boolean;
+  /** Whether the game's sound is in its clips (true at first). */
+  audio: boolean;
+}
+
+/** Clips of the play itself (p2.clips; docs: /docs/sdk#clips), when the game's studio turned on Clip it: the game's last
+    moments with its sound, kept on the player's device while a signed-in player plays in PlayerTwo's player. PlayerTwo
+    keeps one on its own for a new best or a rare trophy; the game keeps its own moments with mark(). Shared, a clip goes
+    up to PlayerTwo with its own page (PlayerTwo.plus/moment/<player>/<id>, on the video), kept 90 days; a player who had
+    never played the game and comes through it counts toward the sharer's reward, as the studio set it. */
+export interface Clips {
+  /** Whether clips are kept here now: in PlayerTwo's player, a signed-in player, Clip it on, a device that records. */
+  available(): boolean;
+  /** The game's say, any time. Resolves to what is set now. Rejects with code "bad-input" for seconds that aren't a
+      number. */
+  setup(options: Partial<ClipSetup>): Promise<ClipSetup>;
+  /** Keep the last moments as a clip of the game's own moment, the moment it happens: `label` names it (letters,
+      digits, - and _, 40 at most; "bad-input" otherwise); `title` is what its video and page say (60 characters);
+      `seconds` this clip's length (15 to 30); `after` the seconds of play past the moment (0 to 5, 2 at first). At most
+      a dozen a session, one each 5 seconds. Offered to the player on your results screen (offer()) or as the game
+      closes, never during play. */
+  mark(label: string, options?: { title?: string; seconds?: number; after?: number }): Promise<ClipKept>;
+  /** On your results screen: PlayerTwo's share sheet for the clip the game kept last (or the one with this label),
+      resolving once it closes. { offered: false, shared: false } at once when nothing was kept, for a guest, a player
+      who turned the offers off, or a second ask this session. Never rejects. */
+  offer(label?: string): Promise<{ offered: boolean; shared: boolean }>;
+  /** Sound PlayerTwo can't hear on its own: an AudioNode made before the SDK loaded (the last one your sound goes
+      through), or a MediaStream (an <audio> element's captureStream()). Throws "bad-input" for anything else. */
+  audio(source: AudioNode | MediaStream): void;
+}
+
 /** Donations to the game's developer (p2.donate; docs: /docs/sdk#donate), when its studio put them inside the game (its
     one place: the game or its PlayerTwo page). The entire donation, minus the transaction fees, goes to the studio; PlayerTwo takes
     nothing. A donation buys nothing in the game, and the game never learns of one. */
@@ -1237,8 +1275,8 @@ export interface P2 {
   player: Player | null;
   game: Game | null;
   /** The game's studio and the player's id for every game of it, with saves they share (docs: /docs/sdk#studio). Null
-      (or absent, before playertwo-sdk 0.2.21) where PlayerTwo doesn't say it: the app on a computer, the iPhone app
-      for now, an older player page. Fall back to the game's own data then. */
+      (or absent, before playertwo-sdk 0.2.21) where PlayerTwo doesn't say it: the app on a computer, an older player
+      page. Fall back to the game's own data then. */
   studio?: Studio | null;
   /** True while its developer (or an admin) plays. */
   test: boolean;
@@ -1271,6 +1309,7 @@ export interface P2 {
   /** Donations to the game's developer, when its studio put them inside the game. */
   donate: Donate;
   moments: Moments;
+  clips: Clips;
   /** Ads PlayerTwo shows over the game when the game asks: rewarded ones and breaks. */
   ads: Ads;
   /** Notifications from the game's server, to players who said yes. */

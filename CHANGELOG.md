@@ -4,6 +4,7 @@ Every change to the SDK (its runtime at https://playertwo.plus/sdk/v1.js, the np
 
 ## 2026-12-11
 
+- **Clips with sound, marked by your game** (new). Clip it now keeps your game's sound in the clip, and your game can keep its own moments: p2.clips.mark("heroic-kill", { title: "Heroic kill" }) the moment it happens, then p2.clips.offer() on your results screen. p2.clips.setup sets how long a clip runs (15 to 30 seconds) and whether PlayerTwo also keeps one for a new best or a rare trophy.
 - **Your studio's games, together** (new). Every game of one studio now knows a player by the same studio id (p2.studio.player) and shares eight save slots for them (p2.studio.saves), so a character made in one of your games is there in the next with nothing for the player to do. A write made on an old copy is refused instead of overwriting, your other games and tabs hear when a slot changes, it works offline and catches up after, and a guest's studio saves move to their account when they sign up. Identities and receipts now carry std and ssub, the studio and that id, for your servers.
 
 ## 2026-12-10

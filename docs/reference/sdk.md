@@ -311,7 +311,7 @@ if (p2.studio) {                         // null on an older SDK or where Player
 - **“change”**: `p2.studio.saves.on("change", fn)` calls `fn(slot)` as another of your studio’s games, or another tab, writes a slot in this browser, and as the player comes back to the tab after one was written elsewhere (another device), for the slots this browser read. It says how to stop listening.
 - **Offline**: PlayerTwo’s player keeps a copy of each slot your game read or wrote in this browser. When PlayerTwo can’t be reached, `get` answers from it and `set` keeps the write there (both with `offline: true`), and it goes up once PlayerTwo answers again, made on the rev it read. If another game or device wrote the slot in between, the newer save stays, the write made offline is dropped, and your game hears “change” for that slot. A slot too big for the browser’s own storage isn’t copied.
 - **Guests** (a card on X, Instagram’s browser) have studio saves too, kept by PlayerTwo for that browser and shared by your studio’s games they play in it. When they sign up, each one goes to their account wherever the account has nothing in that slot, as a game’s saves do. Their `p2.studio.player` is a guest’s, and becomes their account’s once they sign in.
-- **Where**: in PlayerTwo’s player on the web (Instagram’s browser too) and a card on X. In the app on a computer, PlayerTwo’s iPhone app for now, and with an SDK from before 2026-12-11, there is no `p2.studio`: fall back to your game’s own [saves](https://playertwo.plus/docs/sdk#call-saves). On localhost the stand-in (`?p2=1`) says `{ id: "local-studio", player: "local-studio-player" }` and keeps studio saves in that origin’s localStorage, so your games served from one origin share them, and another tab’s write is heard as “change”.
+- **Where**: in PlayerTwo’s player on the web (Instagram’s browser too), a card on X and PlayerTwo’s iPhone app. In the app on a computer, and with an SDK from before 2026-12-11, there is no `p2.studio`: fall back to your game’s own [saves](https://playertwo.plus/docs/sdk#call-saves). On localhost the stand-in (`?p2=1`) says `{ id: "local-studio", player: "local-studio-player" }` and keeps studio saves in that origin’s localStorage, so your games served from one origin share them, and another tab’s write is heard as “change”.
 
 ### Presence
 
@@ -380,11 +380,68 @@ When a player does something worth bragging about (a new best near the top of on
 
 You never say what the moment is: PlayerTwo picks the best of what this session sent it (`p2.scores.submit`, `p2.trophies.unlock`) from its own records, so send the score before you call. It resolves `{ offered: false, shared: false }` at once when nothing is worth sharing, the player turned the offers off, they play as a guest or in a test, outside PlayerTwo’s player, while another of PlayerTwo’s sheets is open, or when the session has already been offered one. It never rejects. One ask a session: offered on your results screen, closing the game asks nothing more. With [Clip it](https://playertwo.plus/docs/sdk#clips) on, the sheet gets a Clip of the play itself once it is ready (a second or two after the best).
 
-### Clip it
+### Clip it: clips with sound, and the players they bring
 
-Turn on **Clip it** in your game’s listing (its editor, or `clips: true` in the listing an agent sends) and players can share clips of the play itself. While a signed-in player plays your game in PlayerTwo’s player, the SDK records your game’s biggest canvas as it is drawn (the browser’s own video encoder, 30 frames a second, the picture only: no sound) and keeps only the last 40 to 80 seconds, on the player’s device. When they set a new best on one of your boards or earn an Epic or rarer trophy (or the completion), PlayerTwo keeps the 20 seconds before it, and their share sheet gets a **Clip**: those seconds across a story, melting into your game’s art, with the moment over and under them and the board or trophy to end on, made into a video on their device. Nothing leaves the device unless the player shares it.
+```
+// once: how your clips are made (all optional)
+await p2.clips.setup({ seconds: 25, auto: true, audio: true });
 
-There is nothing to add to your game: the best and the trophy are the ones you already send (`p2.scores.submit`, `p2.trophies.unlock`). Keep the moment on screen for a second or two after you send it: the clip ends a beat and a half after it. It records the largest canvas on the page that is 320 by 180 or more; a game drawn without a canvas gets no clips. It stops while the tab is hidden, never runs for a guest, a test session or a player who turned the moments’ offers off, keeps a dozen clips a session at most, and is skipped on a device the browser says has under 4 GB of memory. The encoder runs while your game plays, so keep an eye on your frame rate in your analytics after you turn it on.
+// the moment it happens: keep the last 25 seconds, and 2 more after it
+if (p2.clips.available()) await p2.clips.mark("heroic-kill", { title: "Heroic kill" });
+
+// on your results screen (never during play): the share sheet for the clip
+const { offered, shared } = await p2.clips.offer();
+```
+
+Turn on **Clip it** in your game’s listing (its editor, or `clips: true` in the listing an agent sends) and players can share clips of the play itself. While a signed-in player plays your game in PlayerTwo’s player, the SDK records your game’s biggest canvas as it is drawn, with its sound (the browser’s own video encoder, 30 frames a second), and keeps only the last 40 to 80 seconds, on the player’s device. When they set a new best on one of your boards or earn an Epic or rarer trophy (or the completion), PlayerTwo keeps the seconds before it on its own; your game keeps its own moments with `p2.clips.mark`. Their share sheet gets a **Clip**: those seconds across a story, melting into your game’s art, with the moment over and under them, and the clip’s own address (`PlayerTwo.plus/moment/<player>/<id>`) on the video, since Instagram and TikTok take no links. Nothing leaves the device until the player shares it.
+
+- **`p2.clips.setup(options)`**: `seconds` how long a clip runs (15 to 30, 20 at first), `auto` whether PlayerTwo also keeps one on its own for a best or a rare trophy (true at first), `audio` whether your sound is in it (true at first). Call it any time; it resolves to what is set now.
+- **`p2.clips.mark(label, options)`**: the moment it happens. `label` names the moment (letters, digits, `-` and `_`, 40 at most; anything else rejects with `bad-input`); `title` is what its video and page say (60 characters; the label at first); `seconds` this clip’s length (15 to 30); `after` the seconds of play to take past the moment (0 to 5, 2 at first), so it ends just after it. It resolves `{ kept: true }` once the clip is kept, or `{ kept: false, why }`: `off` (no clips here: outside PlayerTwo’s player, a guest, a test, Clip it off, a device that can’t record), `hidden` (the tab is hidden), `soon` (one each 5 seconds), `limit` (a dozen a session) or `short` (under 3 seconds recorded yet).
+- **`p2.clips.offer(label)`**: on your results screen, PlayerTwo’s share sheet for the clip your game kept last (or the one with that label), resolving once it closes with `{ offered, shared }`. Nothing kept, a guest, a player who turned the offers off, or a second ask this session: `{ offered: false, shared: false }` at once. It never rejects. Without it, the clip is offered as the game closes, as `p2.moments.offer`’s moments are; one ask a session between the two.
+- **`p2.clips.available()`**: whether clips are kept here now (true or false, at once).
+- **`p2.clips.audio(source)`**: the SDK hears the Web Audio your game plays (any node connected to its context’s destination after the SDK loaded). Sound it can’t hear on its own (a node made before the SDK’s script, an `<audio>` element): pass the last `AudioNode` it goes through, or a `MediaStream` (the element’s `captureStream()`). Anything else throws `bad-input`. Your players hear nothing different.
+
+Keep the moment on screen for a second or two after it: the clip ends `after` seconds past it. It records the largest canvas on the page that is 320 by 180 or more; a game drawn without a canvas gets no clips. It stops while the tab is hidden, never runs for a guest, a test session or a player who turned the moments’ offers off, and is skipped on a device the browser says has under 4 GB of memory. The encoder runs while your game plays, so keep an eye on your frame rate in your analytics after you turn it on.
+
+**Shared clips go up to PlayerTwo.** The first time a player shares a clip (any way out of the sheet: X, Instagram, TikTok, Save or Copy link), its video (MP4 or WebM, 40 MB at most) and a picture go up to PlayerTwo’s file store, and the clip has a page at the address on the video: the clip playing, who clipped it, and a **Play** button to your game. It is kept 90 days, then its page says it’s gone; its player can take it down sooner. A player shares 20 clips a day at most. `PlayerTwo.plus/moment/<player>` alone is the player’s creator code: their page, with their referral.
+
+### Clip rewards: the players a clip brings
+
+A player who comes to your game through someone’s shared clip, or a link to your game carrying their `?ref=`, and has **never played your game**, is counted as brought by them (the first link wins; never themselves). Once the brought player reaches your goal, the sharer is given your reward, one of your products, free: it costs you nothing and PlayerTwo takes no cut. Set both in your game’s listing under **Clip rewards** (shown once Clip it is on), or `clipRewards` in the listing an agent sends:
+
+```
+"clipRewards": {
+  "goal": { "kind": "play", "minutes": 10 },   // or { "kind": "trophy", "key": "first-win" }
+                                               // or { "kind": "score", "board": "high", "value": 5000 }
+                                               // or { "kind": "buy", "product": "starter-pack" } (product optional)
+                                               // or { "kind": "server" }: your server says so
+  "product": "golden-skin",                    // the reward: one of your products, by its key (none: nothing given)
+  "days": 30,                                  // the days after arriving the goal still counts (1 to 90)
+  "weekly": 10                                 // the most players one sharer is rewarded for in a week (1 to 100)
+}
+```
+
+- **Real play**: every goal also needs 2 minutes of real play (the player’s input in your game: a key, a press, a touch, a gamepad; a tab left open doesn’t count). The SDK notices that there was input, never what it was. Play as a guest doesn’t count: a player brought while signed out is kept in their browser until they sign in, and their play counts from then.
+- **Not counted**: a player who had played your game before arriving; two accounts ever signed in on the same browser (`same-device`); past the sharer’s weekly number (`capped`); past the days (`lapsed`). Only what happens after they arrived counts: an older trophy or score doesn’t.
+- **When**: PlayerTwo looks every few minutes. The sharer gets a notice (“Golden Skin is yours in Skyhold”) and the product is theirs at once, as a purchase’s would be: `p2.store.owned`, your server’s receipts and a room’s owned list all show it. A product they already own (not a consumable) isn’t given twice.
+- **Your webhook** hears `referral` for each one rewarded: the game, `player` (the brought player’s id for your game), `by` (the sharer’s), `byHandle`, `via` (`clip` or `link`), `clip`, `goal`, `reward` (the product’s key, or null) and `arrived`: reward them in your own way too.
+- **Your numbers**: your game’s Analytics shows clips shared, their views, players brought, goals reached, rewards given, what wasn’t counted and why, and the sharers who brought the most.
+
+```
+# your goal, by your server's word (goal { "kind": "server" }): this player reached it
+curl https://playertwo.plus/api/v1/sdk/server/goals \
+  -H "Authorization: Bearer p2g_..." -H "content-type: application/json" \
+  -d '{ "player": "<their id for your game>" }'
+# → { "counted": true, "state": "met" } (state: none, open, met, capped, same-device, lapsed)
+
+# give a player one of your products free (a reward of your own, a campaign's)
+curl https://playertwo.plus/api/v1/sdk/server/grants \
+  -H "Authorization: Bearer p2g_..." -H "content-type: application/json" \
+  -d '{ "player": "<their id>", "product": "golden-skin", "note": "For bringing a friend" }'
+# → { "given": true, "product": "golden-skin", "test": false }
+```
+
+`sdk/server/goals` answers `409` `not-server-goal` unless your goal is `server`; a player nobody brought answers `{ counted: false, state: "none" }`, one without the real play yet `{ counted: false, state: "open", why: "real-play" }` (ask again later). `sdk/server/grants` gives any of your products to anyone who has played your game (`404` `unknown-player` otherwise, `unknown-product` for a key you don’t have, `403` `demo` for a demo-only player), with a notice saying your `note` (140 characters); 2,000 an hour per game. A test player’s grant is a test, with no notice.
 
 ### Notifications from your game
 

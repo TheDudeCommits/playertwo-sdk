@@ -123,6 +123,7 @@ Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `Pla
 - Donations to you: the entire donation, minus the transaction fees: https://playertwo.plus/docs/sdk#donate (p2.donate, p2.donate.available, p2.donate.open, p2.donate.button)
 - Ads: rewarded ones and breaks, PlayerTwo's own over the game: https://playertwo.plus/docs/sdk#ads (p2.ads, p2.ads.available, p2.ads.rewarded, p2.ads.break)
 - Moments: the player's best moment offered on your results screen: https://playertwo.plus/docs/sdk#moments (p2.moments, p2.moments.offer)
+- Clips with sound: your game marks its moments, shared clips get their own page, and players they bring earn the sharer your reward: https://playertwo.plus/docs/sdk#clips (p2.clips, p2.clips.available, p2.clips.setup, p2.clips.mark, p2.clips.offer, p2.clips.audio)
 - Notifications from your game, to players who said yes: https://playertwo.plus/docs/sdk#notify (p2.notify, p2.notify.ask, p2.notify.allowed)
 - The device: a quality tier to pick your settings by: https://playertwo.plus/docs/sdk#device (p2.device, p2.device.get)
 - The whole screen on a phone, under the notch: https://playertwo.plus/docs/sdk#screen-edges (p2.screen, p2.screen.edges)
@@ -156,6 +157,7 @@ Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `Pla
 - Charges at your own prices, purchase receipts and consumables: https://playertwo.plus/docs/sdk#store-server (server.store)
 - Match reports: https://playertwo.plus/docs/sdk/travel#played-match (server.match)
 - Notifications to your players: https://playertwo.plus/docs/sdk#notify (server.notify)
+- Clip rewards: your goal reached by your server's word, and your products given free: https://playertwo.plus/docs/sdk#clip-rewards (server.goals, server.grants)
 - Your own accounts: https://playertwo.plus/docs/sdk/connect#accounts
 - Desktop launch tickets: https://playertwo.plus/docs/sdk#desktop-tickets
 - Unity, Godot and the app: https://playertwo.plus/docs/sdk#launcher
