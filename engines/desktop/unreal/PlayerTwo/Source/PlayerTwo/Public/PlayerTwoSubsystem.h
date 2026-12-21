@@ -98,14 +98,24 @@ public:
 
 	/* ---------- selling in the game (README.md, "Selling in your game") ---------- */
 
-	/** What the game sells, and what the player has of it; bComing lists those whose sale is still ahead too. */
+	/* The store's reads answer PlayerTwo's own, one level up from the web SDK's: read the field by name, as
+	   "deal.product.key" (README.md, "The store's answers"). */
+
+	/** What the game sells, and what the player has of it: { products, owned, deal, has, access, test }; bComing lists
+	    those whose sale is still ahead too. */
 	TFuture<FPlayerTwoAnswer> Store(bool bComing = false);
+	/** { owned: [{ key, kind, count? }], test } */
 	TFuture<FPlayerTwoAnswer> StoreOwned();
+	/** { access: { state, until } }: may the player buy in the game (owned, free-game, free-period, test, none). */
 	TFuture<FPlayerTwoAnswer> StoreAccess();
+	/** The daily deal today: { deal: { product, percent, price, was, ends } }, deal null on a day with none. */
 	TFuture<FPlayerTwoAnswer> StoreDeal();
-	/** How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so). */
+	/** How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so):
+	    { sold: { ref: count } }. */
 	TFuture<FPlayerTwoAnswer> StoreSold(const TArray<FString>& Refs);
+	/** The game's add-ons: { addons: [{ key, name, about, price, owned }], owned: [key] }. */
 	TFuture<FPlayerTwoAnswer> Addons();
+	/** Whether the player has one: { key, owned } (GetBool(TEXT("owned"))). */
 	TFuture<FPlayerTwoAnswer> HasAddon(const FString& Key);
 	/** One of the game's products, on PlayerTwo's sheet in the app's window; answers as the sheet closes (minutes later
 	    at most): { ok: true, receipt, exp, product: { key, kind, n }, count, test }, { ok: false, reason: "cancelled" },

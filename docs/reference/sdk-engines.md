@@ -162,6 +162,7 @@ _Rooms from C#_
 | [Join a match, a code or your room](https://playertwo.plus/docs/sdk#rooms-join) | `P2.Rooms.Join(new P2RoomOptions { Mode = "duel", Size = 2 }, r => room = r.Room)` |
 | [A private room, the party's](https://playertwo.plus/docs/sdk#rooms-join) | `P2.Rooms.Create(options, cb) · P2.Rooms.Party(options, cb)` |
 | [A world, watching, what's live](https://playertwo.plus/docs/sdk#rooms-worlds) | `P2.Rooms.World("main", cb, "docks") · P2.Rooms.Watch(id, cb) · P2.Rooms.Live("duel", cb)` |
+| [Bots in a match's empty seats](https://playertwo.plus/docs/sdk#rooms-bots) | `new P2RoomOptions { Mode = "3v3", Size = 6, BotsAfter = 20, BotsReplace = true } · room.BotsAt · room.Fill() · p["bot"].Bool · p["took"].Str` |
 | [A bad line, on purpose](https://playertwo.plus/docs/sdk#rooms-simulate) | `P2.Rooms.Simulate(150, 30, 0.02) · P2.Rooms.StopSimulating()` |
 | [Who, what, the host](https://playertwo.plus/docs/sdk#rooms-talk) | `room.Info() · room.Players · room.State · room.Host · room.IsHost · room.Get("round")` |
 | [Messages and shared state](https://playertwo.plus/docs/sdk#rooms-talk) | `room.Send("hit", data) · room.SendTo("hit", data, ids) · room.Set("round", 3)` |
@@ -172,6 +173,8 @@ _Rooms from C#_
 | [Leave](https://playertwo.plus/docs/sdk#rooms-join) | `room.Leave()` |
 
 **Smooth movement:** name your numbers once, then hand `room.SyncStep` yours every frame: they go out at the sync’s rate, and every other player’s come back smoothed, by id. A scripted room’s correction comes as `OnSyncFix` with the values to put your player at. A room’s data is anything JSON carries: a `Dictionary`, a list, a number, a string, or `P2Json.Parse(JsonUtility.ToJson(x))`.
+
+**Bots:** `BotsAfter` (seconds, 3 to 600) in `P2RoomOptions` fills a match that isn’t full by then with bots, and `BotsReplace` lets a player who comes later take a bot’s seat. A bot comes through `OnJoin` as a player does, with `p["bot"].Bool` true; a player who took a bot’s seat has `p["took"].Str`, the bot’s id. `room.BotsAt` is when they come (the room’s clock, as `room.Now()`; NaN when none are coming), for a countdown, and `room.Fill()` seats them now, a “Play now”. Your [room.js](https://playertwo.plus/docs/sdk#rooms-scripted) moves them with `room.move`; moving them from the host’s page (a sync or a message as a bot) isn’t in the C# bridge. The rules: [Bots that fill a match](https://playertwo.plus/docs/sdk#rooms-bots).
 
 ### Limits
 
@@ -325,6 +328,7 @@ _Rooms from GDScript_
 | [Join a match, a code or your room](https://playertwo.plus/docs/sdk#rooms-join) | `(await P2.rooms_join({"mode": "duel", "size": 2})).room` |
 | [A private room, the party's](https://playertwo.plus/docs/sdk#rooms-join) | `await P2.rooms_create({...}) · await P2.rooms_party({...})` |
 | [A world, watching, what's live](https://playertwo.plus/docs/sdk#rooms-worlds) | `await P2.rooms_world("main", "docks") · await P2.rooms_watch(id) · await P2.rooms_live("duel")` |
+| [Bots in a match's empty seats](https://playertwo.plus/docs/sdk#rooms-bots) | `{"mode": "3v3", "size": 6, "bots": {"after": 20, "replace": true}} · room.bots_at() · room.fill() · p.bot · p.took` |
 | [A bad line, on purpose](https://playertwo.plus/docs/sdk#rooms-simulate) | `P2.rooms_simulate({"lag": 150, "jitter": 30, "loss": 0.02}) · P2.rooms_simulate(null)` |
 | [Who, what, the host](https://playertwo.plus/docs/sdk#rooms-talk) | `room.info() · room.players() · room.state() · room.host() · room.is_host() · room.get_state("round")` |
 | [Messages and shared state](https://playertwo.plus/docs/sdk#rooms-talk) | `room.send("hit", data, to) · room.set_state("round", 3)` |
@@ -333,6 +337,8 @@ _Rooms from GDScript_
 | [The room code's objects](https://playertwo.plus/docs/sdk#rooms-objects) | `room.objects_start() · room.objects_step() · room.objects_stop()` |
 | [Voice chat](https://playertwo.plus/docs/sdk#rooms-voice) | `await room.voice_join() · room.voice_mute() · room.voice_volume(id, 0.5) · room.voice_leave()` |
 | [Leave](https://playertwo.plus/docs/sdk#rooms-join) | `room.leave()` |
+
+**Bots:** `"bots": {"after": 20, "replace": true}` in the options fills a match that isn’t full after that many seconds (3 to 600) with bots, and `replace` lets a player who comes later take a bot’s seat. A bot comes through `player_joined` as a player does, with `p.bot` true; a player who took a bot’s seat has `p.took`, the bot’s id. `room.bots_at()` is when they come (the room’s clock, as `room.now()`; null when none are coming), for a countdown, and `room.fill()` seats them now, a “Play now”. Your [room.js](https://playertwo.plus/docs/sdk#rooms-scripted) moves them with `room.move`; moving them from the host’s page (a sync or a message as a bot) isn’t in the GDScript add-on. The rules: [Bots that fill a match](https://playertwo.plus/docs/sdk#rooms-bots).
 
 ### Limits
 

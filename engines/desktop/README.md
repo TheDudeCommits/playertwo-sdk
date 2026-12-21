@@ -56,8 +56,8 @@ curl -s -X POST -H 'content-type: application/json' --data '{"method":"trophies.
 | `store.pay` | charge id | sells a charge the game's own server made, on PlayerTwo's sheet |
 | `store.open` | `{kind, key}` (both optional) | PlayerTwo's shop screen, with what the game sells |
 
-Every answer is the same as the web SDK's for the same call ([the docs](https://playertwo.plus/docs/sdk#purchases)
-for the store's).
+Every answer is PlayerTwo's own, as its API sends it. Most are what the web SDK hands back too; the store's reads come
+one level up, the part the web SDK hands back inside them by name ([The store's answers](#the-stores-answers)).
 
 Save folders on disk need no calls: the developer names them in the studio, and the app syncs them with the cloud
 before the game starts and after it closes.
@@ -67,6 +67,37 @@ with the game's next online session; a call that reads answers what was last ans
 just `{"offline": true}`. Nothing is sold offline: a sale is refused, 503 `{"code": "offline"}`.
 
 A refusal is PlayerTwo's own status, 4xx, with `{"error": "...", "code": "..."}`: go by `code`.
+
+### The store's answers
+
+The web SDK takes one field out of these answers and hands you that; on a computer you get the whole answer, with that
+field in it by name:
+
+| Call | The answer on a computer | The web SDK hands you |
+|---|---|---|
+| `store.list` | `{"products": [...], "owned": [...], "deal": ..., "has": true, "access": {...}, "test": false}` | `products` |
+| `store.owned` | `{"owned": [{"key": "gold-pack", "kind": "consumable", "count": 2}], "test": false}` | `owned` |
+| `store.access` | `{"access": {"state": "owned", "until": null}}` | `access` |
+| `store.deal` | `{"deal": {"product": {...}, "percent": 20, "price": 1.59, "was": 1.99, "ends": 1796256000000}}`, with `deal` null on a day with none | `deal` |
+| `store.sold` | `{"sold": {"launch-week": 3}}` | `sold` |
+| `addons.list` | `{"addons": [{"key": "night-map", "name": "Night map", "about": "...", "price": 2, "owned": false}], "owned": ["winter-pack"]}` | `addons` |
+| `addons.has` | `{"key": "night-map", "owned": true}` | `owned`, true or false |
+
+So read the field by its name:
+
+- **Unity:**
+  `var r = await PlayerTwo.StoreDeal(); var deal = r != null && r.TryGetValue("deal", out var d) ? d as Dictionary<string, object> : null;`
+  (null on a day with none), and
+  `var a = await PlayerTwo.HasAddon("night-map"); bool owned = a != null && a.TryGetValue("owned", out var o) && o is bool yes && yes;`
+- **Godot:** `var r = await PlayerTwo.store_deal()`, then `r.get("deal") if r is Dictionary else null` (null on a day with
+  none); `var a = await PlayerTwo.has_addon("night-map")`, then `a is Dictionary and a.get("owned") == true`.
+- **Unreal:** `A.GetString(TEXT("deal.product.key"))` and `A.GetNumber(TEXT("deal.percent"))` (empty and 0 on a day
+  with none); `A.GetBool(TEXT("owned"))` for an add-on; `A.GetCount(TEXT("addons"))` and
+  `A.GetString(TEXT("addons.0.key"))` for the list. In Blueprints, **PlayerTwo Get String** (Answer, `deal.product.key`)
+  and **PlayerTwo Get Bool** (Answer, `owned`).
+
+Offline, these answer just `{"offline": true}`: the app keeps no copy of the store, so a game never shows a price or a
+deal that may have changed (and nothing is sold offline).
 
 ### Cloud saves
 
@@ -414,7 +445,8 @@ Every call returns a `TFuture<FPlayerTwoAnswer>` at once and never blocks the ga
 thread when the app answers. An answer has `bAnswered` (false when the game wasn't started by the app, or the app didn't
 answer in time), `Status`, `bOk` (2xx), `Code` and `Error` (a refusal's), `bOffline`, `bQueued` and `Json`, the whole
 answer; read its fields by path with `GetString`, `GetNumber`, `GetBool`, `GetJson` and `GetCount` (`"player.handle"`,
-`"bought.0.receipt"`). `Call(Method, Args)` makes any call of the bridge.
+`"bought.0.receipt"`, `"deal.product.key"`: the store's reads answer as [The store's answers](#the-stores-answers) shows).
+`Call(Method, Args)` makes any call of the bridge.
 
 **Blueprints**: the PlayerTwo nodes, each with pins that fire when the app answers, on the game thread.
 
@@ -422,7 +454,9 @@ answer; read its fields by path with `GetString`, `GetNumber`, `GetBool`, `GetJs
   **Failed** do nothing: the screen already says "Open PlayerTwo to play", and the game quits a few seconds later.
 - A trophy: **PlayerTwo Unlock Trophy** (Key `first-light`). Stats, scores, saves, presence, the store's lists: the
   nodes of the same names, with **Answered** and **Refused** pins, and **PlayerTwo Call** for any call by its name.
-  **PlayerTwo Get Save Text** reads back what **PlayerTwo Load Save** answered ([Cloud saves](#cloud-saves)).
+  **PlayerTwo Get Save Text** reads back what **PlayerTwo Load Save** answered ([Cloud saves](#cloud-saves)). The
+  store's nodes answer PlayerTwo's own: **PlayerTwo Store Deal**'s deal is at `deal` (Get String, `deal.product.key`),
+  **PlayerTwo Has Addon**'s yes or no at `owned` (Get Bool) ([The store's answers](#the-stores-answers)).
 - Selling: **PlayerTwo Buy** (Key `gold-pack`), with three pins. **Bought**: **PlayerTwo Get String** (Answer,
   `receipt`) to your server, or **PlayerTwo Store Owned** to show what the player has. **Cancelled**: close your shop.
   **Refused**: the Answer's **Code** (break the struct) says why. **PlayerTwo Pay** (a charge's id) is the same, and

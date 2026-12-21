@@ -2394,6 +2394,7 @@ P2->UnlockTrophy(TEXT("first-light"));
 
 - Offline, a change answers `{ queued: true }` and goes up with the game’s next online session; a read answers what was last kept, with `offline: true`.
 - Cloud saves go up as base64, as PlayerTwo keeps them: each helper encodes your text or bytes (`PutSave`, `put_save`, `PutSave` and `PutSaveBytes`) and reads a save back (`SaveText`, `save_text`, `GetSaveText`). A `saves.put` you send the bridge yourself takes base64 too; plain text is refused (422).
+- The store’s reads answer PlayerTwo’s own, one level up from what this SDK hands back: `{ deal }` (deal null on a day with none), `{ key, owned }` for an add-on, `{ addons, owned }`, `{ products, ... }`, `{ owned }`, `{ access }`, `{ sold }`. Read the field by name: `r["deal"]`, `r.get("deal")`, `A.GetString(TEXT("deal.product.key"))` ([the helpers’ README](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/engines/desktop/README.md#the-stores-answers), The store’s answers).
 - The Unreal plugin goes in your project’s `Plugins` folder; set your game’s address in Project Settings, Plugins, PlayerTwo. It’s new: build it in your engine version before you rely on it.
 
 ### Games made with web tech

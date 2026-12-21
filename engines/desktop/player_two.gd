@@ -142,27 +142,36 @@ func delete_save(slot: String) -> Variant:
 
 # ---------- selling in the game (README.md, "Selling in your game") ----------
 
-## What the game sells, and what the player has of it (each product's key, kind, name, price, owned ...); coming = true
-## lists those whose sale is still ahead too.
+## What the game sells, and what the player has of it: { products: [{ key, kind, name, price, owned ... }], owned,
+## deal, has, access, test }; coming = true lists those whose sale is still ahead too.
 func store(coming := false) -> Variant:
 	return await bridge_call("store.list", [{"coming": true}] if coming else [])
 
+# The store's reads answer PlayerTwo's own, one level up from the web SDK's: read the field by name, as r.get("deal")
+# (README.md, "The store's answers").
+
+## { owned: [{ key, kind, count? }], test }
 func store_owned() -> Variant:
 	return await bridge_call("store.owned")
 
+## { access: { state, until } }: may the player buy in the game (owned, free-game, free-period, test, none).
 func store_access() -> Variant:
 	return await bridge_call("store.access")
 
+## The daily deal today: { deal: { product, percent, price, was, ends } }, deal null on a day with none.
 func store_deal() -> Variant:
 	return await bridge_call("store.deal")
 
-## How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so).
+## How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so):
+## { sold: { ref: count } }.
 func store_sold(refs: Array) -> Variant:
 	return await bridge_call("store.sold", [refs])
 
+## The game's add-ons: { addons: [{ key, name, about, price, owned }], owned: [key] }.
 func addons() -> Variant:
 	return await bridge_call("addons.list")
 
+## Whether the player has one: { key, owned }.
 func has_addon(key: String) -> Variant:
 	return await bridge_call("addons.has", [key])
 

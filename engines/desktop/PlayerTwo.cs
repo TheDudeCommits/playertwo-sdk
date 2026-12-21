@@ -138,18 +138,26 @@ namespace PlayerTwoSdk
 
         /* ---------- selling in the game (README.md, "Selling in your game") ---------- */
 
-        /// <summary>What the game sells, and what the player has of it (each product's key, kind, name, price, owned ...);
-        /// coming: true lists those whose sale is still ahead too.</summary>
+        /// <summary>What the game sells, and what the player has of it: { products: [{ key, kind, name, price, owned ... }],
+        /// owned, deal, has, access, test }; coming: true lists those whose sale is still ahead too.</summary>
         public static Task<Dictionary<string, object>> Store(bool coming = false)
         {
             return coming ? CallObject("store.list", new Dictionary<string, object> { { "coming", true } }) : CallObject("store.list");
         }
+        // The store's reads answer PlayerTwo's own, one level up from the web SDK's: read the field by name, as
+        // r["deal"] (README.md, "The store's answers").
+        /// <summary>{ owned: [{ key, kind, count? }], test }</summary>
         public static Task<Dictionary<string, object>> StoreOwned() { return CallObject("store.owned"); }
+        /// <summary>{ access: { state, until } }: may the player buy in the game (owned, free-game, free-period, test, none).</summary>
         public static Task<Dictionary<string, object>> StoreAccess() { return CallObject("store.access"); }
+        /// <summary>The daily deal today: { deal: { product, percent, price, was, ends } }, deal null on a day with none.</summary>
         public static Task<Dictionary<string, object>> StoreDeal() { return CallObject("store.deal"); }
-        /// <summary>How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so).</summary>
+        /// <summary>How many of the game's charges were paid with each ref (a ref ending in * counts every ref starting so):
+        /// { sold: { ref: count } }.</summary>
         public static Task<Dictionary<string, object>> StoreSold(params string[] refs) { return CallObject("store.sold", new object[] { refs }); }
+        /// <summary>The game's add-ons: { addons: [{ key, name, about, price, owned }], owned: [key] }.</summary>
         public static Task<Dictionary<string, object>> Addons() { return CallObject("addons.list"); }
+        /// <summary>Whether the player has one: { key, owned }.</summary>
         public static Task<Dictionary<string, object>> HasAddon(string key) { return CallObject("addons.has", key); }
         /// <summary>One of the game's products, on PlayerTwo's sheet: { ok: true, receipt, exp, product: { key, kind, n },
         /// count, test } once paid, { ok: false, reason: "cancelled" } for not now, or PlayerTwo's refusal ({ error, code }:
