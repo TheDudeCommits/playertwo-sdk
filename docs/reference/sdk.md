@@ -43,7 +43,25 @@ The services are for games PlayerTwo hosts: a web build kept here (one .html, or
 
 - **On PlayerTwo** (`PlayerTwo.env` is `"p2"`): your game runs in PlayerTwo’s player, at its own address on the games host ([hosting](https://playertwo.plus/docs/hosting)), where PlayerTwo puts this script in its page for you. The SDK says hello to the page around it, takes a private channel from it, and every call goes over that channel. In the PlayerTwo app, the same calls go to the app’s local bridge.
 - **On localhost** (`"local"`): a stand-in answers every call from memory, so you can build without PlayerTwo.
-- **Anywhere else** (`"disabled"`): `init()` rejects after 1.5 seconds with code `not-on-player-two`, and your game plays on without services. Or, with `{ required: true }`, the page says “Play this on PlayerTwo” with a link, and stops.
+- **Anywhere else** (`"disabled"`): `init()` rejects after 1.5 seconds with code `not-on-player-two`, and your game plays on without services. Or, with `{ required: true }`, the page says “Play this on PlayerTwo” with a link, and stops. In PlayerTwo’s player, where a slow connection can make init give up too, the SDK goes on asking: [Started late](https://playertwo.plus/docs/sdk#started-late).
+
+### Started late
+
+On a slow or heavily filtered connection the player’s page may not answer your game’s hello in time: `init()` gives up after its `timeout` and your game runs `"disabled"`. From Dec 14, 2026, in PlayerTwo’s player the SDK doesn’t stop there. It goes on saying hello in the background, and once the page answers it tells your game, so it can go live mid-session:
+
+```
+PlayerTwo.init({ timeout: 2500 }).then(goLive, (e) => playWithoutPlayerTwo(e.code));
+const off = PlayerTwo.on("ready", (p2) => goLive(p2));   // PlayerTwo found after init gave up
+// off() stops listening; from npm: import { on } from "playertwo-sdk"; on("ready", goLive)
+```
+
+- **When it asks again**: only in a frame of PlayerTwo’s player (the page around your game is one of PlayerTwo’s); never in the PlayerTwo app, with the stand-in (`local`), or on another site, where nobody would answer. After init gave up with `not-on-player-two` (no answer within `timeout`), `timeout` (the page said it was opening the session, then nothing for 20 seconds), or a refusal the page couldn’t help: PlayerTwo’s servers not reached (status 0), busy (429) or failing (5xx). A refusal with a reason (`signed-out`, `moved`, `trial-over` and the rest) is the answer, and ends it. (After `timeout` or a refusal, `PlayerTwo.env` already says `"p2"`: the page answered.) On localhost (and `*.localhost`), a hello nobody answers in time still means the stand-in, as before, so there it asks again only after a refusal that may pass.
+- **How often**: its first hello 2 seconds after init gave up, then twice as long each time (4, 8, 16, 32 seconds) up to once a minute; after the page says it is opening the session, the next waits 60 seconds. 10 minutes after init gave up it stops for good: 13 hellos at most, and nothing else is sent to the page meanwhile. Each hello is the one init sends, with `retry`: its number.
+- **Once found**: `PlayerTwo.env` turns `"p2"`; `PlayerTwo.init()` called from then on and `PlayerTwo.ready` (read it again: it is a new promise) answer `p2`; the promise init gave you before stays rejected (a promise settles once). With `{ required: true }` the page’s “Play this on PlayerTwo” goes, and init’s promise, which never settled, resolves. `PlayerTwo.on("ready", fn)` calls `fn(p2)` once; one added after that is called a moment later. Never when init itself found PlayerTwo: init’s answer is that, so `goLive` runs once either way. It takes `"ready"` and a function, and throws `bad-handler` for anything else. Nothing else changes: `p2` is the one init would have given.
+- **Calls made while it was disabled**: a game whose init gave up has no `p2`, so it made none, and nothing is sent for it later. What the SDK does by itself waits instead: your game’s errors (up to 10) go to your studio once it is found, the black box keeps keeping, and in a build PlayerTwo hosts whose saves follow the player, what your game wrote to `localStorage` or IndexedDB meanwhile goes up once found, over what the cloud had (the newest write wins).
+- **What your game redoes when it goes live late**. _Saves_: read `p2.saves.list()` before you write, since the player may have newer cloud saves than the game started with; keep both or ask, never write over one unread. _Who is playing_: `p2.player`, `p2.demo`, `p2.test` and `p2.guest` are known only now, and a demo’s limits hold from now. _What was earned_: a trophy, a best or a stat from while it was disabled was never sent; send what your game kept (a trophy once, the best score), and remember a session earns no trophies in its first ten seconds, counted from now. _Rooms_: a match played meanwhile wasn’t one of PlayerTwo’s rooms; join with `p2.rooms.join` at the next match or menu, not in the middle of one. _Tracking_: say `p2.loading.done()` if loading is over and `p2.gameplay.start()` if play is under way, since what you said before went nowhere; `p2.track` counts from now. _Listeners_: `p2.on("overlay")`, `"flush"`, `"ad"`, `p2.party` and the rest are added on `p2` now.
+- **Counted**: the Player keeps it with the visit as `p2.late`, and a hosted game’s page that still had no session 10 seconds after it loaded as `p2.silent` ([Players and the store](https://playertwo.plus/docs/sdk#analytics)); a bug report carries both in its `start` ([Bug reports](https://playertwo.plus/docs/sdk#bug-reports)).
+- **Unity and Godot**: their bridges ([engines](https://playertwo.plus/docs/sdk/engines)) keep the answer init gave: a late find doesn’t reach C# or GDScript yet.
 
 ### Building without PlayerTwo
 
@@ -63,6 +81,19 @@ There, `p2.track` and your errors are said in the console and kept nowhere, `p2.
 
 **A party on localhost.** Open your game in two or more tabs with `?p2-party` in the address (or `local: { party: true }`) and they are one PlayerTwo party, for [playing together](https://playertwo.plus/docs/sdk/travel#party-play): `p2.party.get()` lists them, the oldest tab leads (the next one when it closes), and what the leader’s tab sets with `p2.presence.set(text, { join })` reaches every other tab’s `p2.party.on("lead")` and `p2.party.lead()` at once (on PlayerTwo, within a few seconds). A tab opened with `?p2-party=lead` (`local: { party: "lead" }`) takes the lead, and in the console `PlayerTwo.local.party("lead")`, `("leave")` and `("join")` change it as you test. Each tab is then a player of its own, with the same id in `p2.player`, the party and the rooms it joins, as on PlayerTwo; `?p2-party=0` turns it off over `local.party`. Without it, a tab has no party and every tab is the stand-in’s one player, as before. The stand-in’s travel goes nowhere, so the party isn’t moved between games here.
 
+### The script and its parts
+
+From Dec 16, 2026, `https://playertwo.plus/sdk/v1.js` is the SDK’s core: about 100 kB (33 kB gzipped), everything a game uses as it starts (init, saves, trophies, the store, touch controls, its errors and loading, and the saves of a build PlayerTwo hosts). On a game PlayerTwo hosts, the core is in the page itself. The rest loads the first time your game needs it, from PlayerTwo, once a page:
+
+- **Rooms** (about 26 kB gzipped): at the first `p2.rooms` call that goes to a room (`join`, `create`, `party`, `world`, `watch`, `live`, `replays`, `replay`). `p2.rooms.simulate()` answers at once, as before.
+- **The stand-in** on localhost (about 7 kB): as `init()` starts there; init answers once it is in.
+- **Clip it, the bug replay, On air and the creator recorder’s loader** (about 6 kB): in PlayerTwo’s player, once PlayerTwo is found and the page wants one of them, as they started before (the part comes first, then the bug replay records from 3 seconds on, as it did). Until it is in, `p2.clips.available()` answers as it will then, and a `p2.clips.mark()` waits for it. `p2.creator.open()` loads it when it is first opened.
+- **`PlayerTwo.transfer`** (about 1 kB): when your old site calls it.
+
+Every call into a part already returned a promise, so your code doesn’t change: one made while its part loads waits for it. A part that can’t be loaded (no connection) rejects with `offline`, and is asked for again at the next call. Each part’s file is named by what is in it (`/api/v1/sdk/part/v1-rooms.<hash>.js`), so a core only ever loads its own parts, and a browser keeps each for a year. They come from where the core came from (else from `https://playertwo.plus`), sent with CORS and `Cross-Origin-Resource-Policy: cross-origin`, so a cross-origin isolated page loads them too; a page with a Content-Security-Policy allows `https://playertwo.plus` in `script-src`, as it does for the core.
+
+**A copy in your own files** (an offline build, a desktop program made with web tech, Node): copy `https://playertwo.plus/sdk/v1.full.js`, the whole SDK in one file (about 214 kB, 67 kB gzipped), which loads nothing more. A copy of `v1.js` alone loads its parts from PlayerTwo, and only for 30 days after a newer SDK goes out.
+
 ## Every call
 
 Every call returns a promise. A refusal rejects with an Error that has a code and a status.
@@ -77,7 +108,7 @@ p2.test    // true while its developer (or an admin) tests it: see Test mode
 p2.demo    // true in a demo: demos earn no trophies
 p2.params  // the invite params the player came with, or null
 p2.env     // the same as PlayerTwo.env: "p2" | "local" | "disabled"
-p2.app     // "ios" in PlayerTwo's iPhone app, else null
+p2.app     // "ios" in PlayerTwo's iPhone app, "desktop" in a desktop game made with web tech, else null
 p2.call("trophies.list")  // any call by its name: the helpers here are these
 
 PlayerTwo.ready  // a promise of the same p2, once init has run (for code that starts before or apart from it)
@@ -146,7 +177,7 @@ else if (paid.reason === "cancelled") {} // they said not now
 
 Sell inside your game through PlayerTwo’s payments, two ways: **products** you make in your studio (`p2.store.list`, `p2.store.owned`, `p2.store.buy`, or PlayerTwo’s ready-made [shop screen](https://playertwo.plus/docs/sdk#store-shop), `p2.store.open`, with try-on and a [daily deal](https://playertwo.plus/docs/sdk#store-deal)), or **charges** your own server makes at your own prices, for what your game keeps itself (`p2.store.pay`). Either way PlayerTwo’s own card takes the player’s yes and the money, and you get 80%. How each works, every limit and every refusal: [In-game purchases](https://playertwo.plus/docs/sdk#purchases).
 
-**Only through PlayerTwo.** A game on PlayerTwo sells only here: items, coins, passes, unlocks and subscriptions through this store, donations and tips through [donations](https://playertwo.plus/docs/sdk#donate). No checkout of its own or anyone else’s (Stripe, PayPal, Paddle, Xsolla, Gumroad, a crypto wallet) and no donation links (Patreon, Ko-fi), in the game or on its site; a link to its page on another store is fine. Every web build is read for payment services as it is sent: one with a shop of its own can’t go out (listing it or bringing it out from private answers `409` `shop-outside`, with what was found, or `shop-checking` while a big build is still being read: send it again in a minute). A game that is out and starts one gets a notice and 24 hours, then is archived until a build without it is made its build, which puts it back by itself. PlayerTwo can give more time: a new deadline in a new notice, an archived game back up until then. The [developer terms](https://playertwo.plus/developer-terms#shops) say it in full.
+**Only through PlayerTwo.** A game on PlayerTwo sells only here: items, coins, passes, unlocks and subscriptions through this store, donations and tips through [donations](https://playertwo.plus/docs/sdk#donate). No checkout of its own or anyone else’s (Stripe, PayPal, Paddle, Xsolla, Gumroad, a crypto wallet) and no donation links (Patreon, Ko-fi), in the game or on its site; a link to its page on another store is fine. Every web build is read for payment services as it is sent: one with a shop of its own can’t go out (listing it or bringing it out from private answers `409` `shop-outside`, with what was found, or `shop-checking` while a big build is still being read: send it again in a minute). A game that is out and starts one gets a notice and 24 hours, then is archived until a build without it is made its build, which puts it back by itself. PlayerTwo can give more time: a new deadline in a new notice, an archived game back up until then. **Downloads** (your Windows, Mac and Linux builds, from December 15, 2026) are read for the same thing as they are uploaded, while they wait for PlayerTwo’s look, on a machine of their own: every file inside them (a .zip, .tar.gz, .7z, .pkg, .deb or .rpm opened, an Electron app’s `app.asar`, a zip added to the end of a program as NW.js does), pages, scripts and other texts as a web build’s are, and programs and libraries for the text inside them (Unity’s managed DLLs and `global-metadata.dat`, a Godot `.pck`, any `.exe`, `.dll`, `.so` or `.dylib`). In a program only a page where players pay counts: a PayPal.me or PayPal payment link, a Stripe Payment Link or Checkout page, a Gumroad, Lemon Squeezy, Paddle or FastSpring checkout, an Xsolla pay station, a Tebex store, a Ko-fi, Patreon or Buy Me a Coffee page. A store’s purchase library in your build (Unity IAP, Steamworks’ in-game purchases, Epic’s, StoreKit, Google Play Billing, the Microsoft Store’s) or a payment service’s own SDK is seen and never counts by itself, nor is anything in a third-party library’s own files (`node_modules`), nor licence and credits texts, nor the engines’ own libraries. A game whose downloads players can get carry a shop of its own can’t come out of private or back from archived (`409` `shop-outside`, each find naming its download, like `Windows build 1.2: MyGame/MyGame.exe`; `shop-checking` while one is still being read), and one that is out gets the same notice; upload the downloads again without it, and once PlayerTwo has approved them and they read clean, the notice closes and an archived game is back up by itself. A read stops at 512 MB of any one file, 4 GB and 12 minutes in all; what it can’t open (a Unity bundle packed with LZ4 or LZMA, a locked Godot pack, an Unreal pak’s compressed parts, an installer’s packed files, a .dmg, .msi or AppImage) is said, and a download read only in part neither stops your game nor closes a notice: a person at PlayerTwo looks at it. The [developer terms](https://playertwo.plus/developer-terms#shops) say it in full.
 
 ### Donations
 
@@ -185,11 +216,11 @@ resumeGame();
 p2.on("ad", (showing) => {});                                // an ad began or ended (your sound is off meanwhile)
 ```
 
-PlayerTwo can show ads in your game, from Google’s ads for browser games, and they’re PlayerTwo’s own: drawn by the player’s page over the whole game, never inside your build, so no ad code goes in your game and no ad can see it. Your game only says **when**. Two kinds: a **rewarded ad**, which the player picks on a button of yours for something you give them (a second wind, a bonus, double coins), and a **break**, a full-screen ad at a pause you pick. While one shows, your game’s sound is off (PlayerTwo turns it down and back, as it does for the player’s mix) and `p2.on("ad")` says so; pause your game yourself before you call.
+PlayerTwo can show ads in your game, from ad networks made for browser games, and they’re PlayerTwo’s own: drawn by the player’s page over the whole game, never inside your build, so no ad code goes in your game and no ad can see it. Your game only says **when**. Two kinds: a **rewarded ad**, which the player picks on a button of yours for something you give them (a second wind, a bonus, double coins), and a **break**, a full-screen ad at a pause you pick. While one shows, your game’s sound is off (PlayerTwo turns it down and back, as it does for the player’s mix) and `p2.on("ad")` says so; pause your game yourself before you call.
 
 **Every call resolves, never rejects**, so a game with no ads simply goes on. `p2.ads.available()` says which kinds this player sees in your game now: offer a “watch an ad” button only while `rewarded` is true. Give the reward only on `{ rewarded: true }`, once they watched it to the end. On `"no-fill"` there was no ad to show: giving the reward anyway is your call. Call `rewarded()` within a second of the player’s press (the SDK sends the browser’s own sign of one, `navigator.userActivation`; without it, `"not-pressed"`).
 
-**PlayerTwo’s limits**, whatever the game asks: no break in a session’s first 3 minutes, nor within 4 minutes of the last ad of either kind (`"too-soon"`), so call `break()` at every natural pause and let PlayerTwo pick; a rewarded ad at most once every 30 seconds; never over another of PlayerTwo’s sheets (`"busy"`); an ad that hasn’t ended after 2 minutes is given up on (`"error"`). In the EU, the UK and Switzerland Google asks the player’s consent first, once, in a small message of its own. Ads show only in PlayerTwo’s player on the web, to signed-in players: never in the app on a computer, nor to a guest, and both are `false` there (and anywhere outside PlayerTwo). Your team and your testers always see both kinds, and only Google’s test ads, whichever half they’d be in: never click a real ad on your own game, which Google counts against the account. Building without PlayerTwo, the stand-in says both kinds are on and every ad was watched.
+**PlayerTwo’s limits**, whatever the game asks: no break in a session’s first 3 minutes, nor within 4 minutes of the last ad of either kind (`"too-soon"`), so call `break()` at every natural pause and let PlayerTwo pick; a rewarded ad at most once every 30 seconds; never over another of PlayerTwo’s sheets (`"busy"`); an ad that hasn’t ended after 2 minutes is given up on (`"error"`). Not every network has breaks: with none that does, `break()` answers `"no-fill"`. In the EU, the UK and Switzerland the ad network asks the player’s consent first, once, in a small message of its own. Ads show only in PlayerTwo’s player on the web, to signed-in players: never in the app on a computer, nor to a guest, and both are `false` there (and anywhere outside PlayerTwo). Your team and your testers always see both kinds, and test ads where the network has them, whichever half they’d be in: never click an ad on your own game, which the network counts against the account. Building without PlayerTwo, the stand-in says both kinds are on and every ad was watched.
 
 **Who has them now.** Ads are being tried in PlayerTwo’s own games first, starting with On The Cruise, where half of the players see none, to measure what they cost in play time. Studios will be able to turn them on for their games after that: the ads’ money will be split 50/50 between the studio and PlayerTwo, and the calls above work the same in every game, so a game can add them now (with ads off, `available()` answers both false).
 
@@ -333,6 +364,46 @@ p2.params                               // the params the player came with, or n
 
 An identity is a JWT signed with PlayerTwo’s key, for your game only, which your servers check before they trust who it names; an invite is a link to your game on PlayerTwo that starts it with the params. Both, and how to carry your own accounts and multiplayer over: [PlayerTwo Connect](https://playertwo.plus/docs/sdk/connect). The player’s critter for your character (`p2.avatar()`), and doors to other games with their party (`p2.travel`): [Travel and avatars](https://playertwo.plus/docs/sdk/travel).
 
+A [play session](https://playertwo.plus/docs#dev-sessions)’s notice, and its **Join now** on your game’s page while it’s on, open your game the same way, with `p2.params.session` (the session’s id) and, if you gave it one, `p2.params.mode`: drop the player into that mode.
+
+### Friends
+
+```
+// from the player's own click, on an Add friend button of yours
+const { status } = await p2.friends.add(player.id);   // "sent", "already-friends" or "accepted"
+await p2.friends.status([a.id, b.id]);   // { [id]: "none" | "friends" | "sent" | "received" | "unavailable" }
+const { requests } = await p2.friends.requests();   // [{ id, handle, name, picture, at }], newest first
+await p2.friends.accept(requests[0].id ?? requests[0].handle);   // or p2.friends.decline(...)
+p2.on("friend-request", (request) => showYourCard(request));   // one came while they play
+p2.on("friend-added", (friend) => cheer(friend));               // a new friend, either way
+```
+
+The player sends and answers friend requests without leaving your game, the same as on their profile page: the same limits and blocks, and the one asked hears of it the same way. Name a player by their id for your game (a `p2.scores.list` row’s `player.id`, a room player’s `id`) or their handle. `accepted` means they had asked the player already, so now the two are friends.
+
+Call `add`, `accept` and `decline` within a second of the player’s click, tap or key (the browser’s own `navigator.userActivation`), so a game never asks or answers on its own; otherwise they reject with `no-press`. Nothing opens over your game, and no window or tab.
+
+When a request comes in during play, PlayerTwo’s player shows its own small toast in the top right corner (Accept or Later; Later leaves it in the player’s Requests) and takes it away after a few seconds. Your game hears it as `friend-request` within about 15 seconds while it listens and its page is in view; requests waiting from before you listened are in `requests()`.
+
+Your game learns nothing a profile page doesn’t show. A request’s `id` is the sender’s for your game only if they have played it and don’t keep their activity private; otherwise it is null, and you answer by `handle`. An id of a player who keeps their activity private says nothing: `status` is `unavailable`, and `add` rejects with `private`, as it does for a player who blocked yours. In test mode and on localhost, a made-up player answers (on localhost they ask five seconds after your first look) and nothing is sent to anyone.
+
+Friends work in PlayerTwo’s player on the web and in the iPhone app. The app on a computer has them from its next version; until then, and in Discord, they reject with `no-friends`. Guests reject with `guest`.
+
+_Codes friends' calls reject with_
+
+| Code | Status | What it means |
+| --- | --- | --- |
+| `guest` | 403 | A guest: friends are for players signed in to PlayerTwo. |
+| `no-friends` | 409 | Where PlayerTwo doesn't take them: the app on a computer before its next version, Discord. |
+| `no-press` | 409 | add, accept or decline without a press of the player's in the last second. |
+| `busy` | 409 | add while another add is on its way. |
+| `unknown-player` | 404 | No player has that id in your game, or that handle. |
+| `self` | 409 | The player themselves. |
+| `blocked` | 409 | A player the player blocked. |
+| `private` | 409 | They don't take requests from here: an id of a player whose activity is private, or a player who blocked yours (never told apart). |
+| `too-many` | 409 | The player has 500 friends already, or 100 requests waiting. |
+| `no-request` | 404 | accept or decline: no request from them. |
+| `rate-limited` | 429 | Too many at once: 30 requests a session an hour and 5 a minute, 40 a player a day, and 3 to the same player in 30 days. |
+
 ### Loading and gameplay
 
 ```
@@ -350,6 +421,15 @@ PlayerTwo’s player and its app use these for what they show over the game, and
 - **It is taking a while**, from 60 seconds on, before the player has pressed anything: its page is still loading, a file is still coming, or your progress is short of 1.
 - Once a frame load, and never after 10 minutes. A stall (and a slow load the player reloads) is kept, for a player signed in, as the freeze watch’s own report with where it was: the file’s name (never its address), its HTTP status and size, how long, the files and MB loaded, and the progress. Your studio’s Bug reports says “Loading stalled at `level3.pck` (352 MB) after 41 s” rather than a bare freeze, and Analytics counts the visits.
 - `loading.progress(fraction)` is kept on the page, never sent: call it as often as you like. A game that loads in steps it can measure (a `.pck`, a `.data`, levels) gets the most from it. A game without the SDK can only be told slow while its page loads.
+
+**Your first screen is the first thing players see** (from Dec 17, 2026). PlayerTwo’s player puts no cover of its own over your game while it starts: your frame shows from the moment Play is pressed, on black until your page draws, and then whatever your page draws first, while the rest of it is still loading. So draw a loading screen early, in your page’s HTML and CSS rather than from a script that runs after a big download: a page that draws nothing until its scripts have run shows black until then. The SDK still tells PlayerTwo when your page first draws something (its first contentful paint: text, a picture, or a canvas drawn on), which is how long players waited to see your game. Nothing of your page is changed, and nothing reaches your code.
+
+```
+p2.gameplay.won();            // the player won: a match, a level, a run
+p2.gameplay.made("character"); // they made something of their own (a character, a level, a car)
+```
+
+**Keep it** (from Dec 13, 2026). A guest (`p2.guest`: playing without an account) is asked by PlayerTwo’s small card beside the game to sign up and keep what they just earned: a trophy, a new best, a first win (`won()`), something they made (`made(what)`: up to 24 characters, “character” when unsaid), or the players a room had with them for a minute or more (no call: the SDK says so as the room closes; bots don’t count). The card comes once a session, whichever is first, never covers the game, and goes by itself; its Continue signs them in with their play, saves, trophies and bests. In PlayerTwo’s iPhone app (from Dec 15, 2026) it comes as a small card over the top of the game, for all of these. Both calls are fire and forget, do nothing for a player with an account or in a test, and are kept on the page: nothing is sent to your analytics.
 
 **Play begun, without `start()`** (from Dec 7, 2026). When your game never calls `gameplay.start()`, the SDK counts the player’s first press once your game is in its frame (a key, a pointer or a touch going down, a gamepad button) as play begun, once a frame load, so your funnel doesn’t stop at opened. Analytics keeps it as `p2.play` marked `inferred: 1` (with `k`: key, pointer, touch or pad) and says how many of the visits that began play were counted this way. Once your game calls `start()` itself, nothing more is inferred in that load, and a visit is never counted twice. A game that has called `start()` itself in the last 30 days counts only its own starts in Analytics, its funnels and its SDK checklist, so a press in a menu followed by leaving isn’t counted as play (from Dec 7, 2026). Call `start()` for the real moment: a press on your title screen counts as play begun when it is inferred.
 
@@ -393,7 +473,7 @@ if (p2.clips.available()) await p2.clips.mark("heroic-kill", { title: "Heroic ki
 const { offered, shared } = await p2.clips.offer();
 ```
 
-Turn on **Clip it** in your game’s listing (its editor, or `clips: true` in the listing an agent sends) and players can share clips of the play itself. While a signed-in player plays your game in PlayerTwo’s player, the SDK records your game’s biggest canvas as it is drawn, with its sound (the browser’s own video encoder, 30 frames a second), and keeps only the last 40 to 80 seconds, on the player’s device. When they set a new best on one of your boards or earn an Epic or rarer trophy (or the completion), PlayerTwo keeps the seconds before it on its own; your game keeps its own moments with `p2.clips.mark`. Their share sheet gets a **Clip**: those seconds across a story, melting into your game’s art, with the moment over and under them, and the clip’s own address (`PlayerTwo.plus/moment/<player>/<id>`) on the video, since Instagram and TikTok take no links. Nothing leaves the device until the player shares it.
+Turn on **Clip it** in your game’s listing (its editor, or `clips: true` in the listing an agent sends) and players can share clips of the play itself. While a signed-in player plays your game in PlayerTwo’s player, the SDK records your game’s biggest canvas as it is drawn, with its sound (the browser’s own video encoder, 30 frames a second, at most 1,920 pixels along its longest side: a bigger canvas, a 4K one, is recorded as a smaller copy made as your game draws, the way [the replay](https://playertwo.plus/docs/sdk#bug-reports) is), and keeps only the last 40 to 80 seconds, on the player’s device. When they set a new best on one of your boards or earn an Epic or rarer trophy (or the completion), PlayerTwo keeps the seconds before it on its own; your game keeps its own moments with `p2.clips.mark`. Their share sheet gets a **Clip**: those seconds across a story, melting into your game’s art, with the moment over and under them, and the clip’s own address (`PlayerTwo.plus/moment/<player>/<id>`) on the video, since Instagram and TikTok take no links. Nothing leaves the device until the player shares it.
 
 - **`p2.clips.setup(options)`**: `seconds` how long a clip runs (15 to 30, 20 at first), `auto` whether PlayerTwo also keeps one on its own for a best or a rare trophy (true at first), `audio` whether your sound is in it (true at first). Call it any time; it resolves to what is set now.
 - **`p2.clips.mark(label, options)`**: the moment it happens. `label` names the moment (letters, digits, `-` and `_`, 40 at most; anything else rejects with `bad-input`); `title` is what its video and page say (60 characters; the label at first); `seconds` this clip’s length (15 to 30); `after` the seconds of play to take past the moment (0 to 5, 2 at first), so it ends just after it. It resolves `{ kept: true }` once the clip is kept, or `{ kept: false, why }`: `off` (no clips here: outside PlayerTwo’s player, a guest, a test, Clip it off, a device that can’t record), `hidden` (the tab is hidden), `soon` (one each 5 seconds), `limit` (a dozen a session) or `short` (under 3 seconds recorded yet).
@@ -401,9 +481,11 @@ Turn on **Clip it** in your game’s listing (its editor, or `clips: true` in th
 - **`p2.clips.available()`**: whether clips are kept here now (true or false, at once).
 - **`p2.clips.audio(source)`**: the SDK hears the Web Audio your game plays (any node connected to its context’s destination after the SDK loaded). Sound it can’t hear on its own (a node made before the SDK’s script, an `<audio>` element): pass the last `AudioNode` it goes through, or a `MediaStream` (the element’s `captureStream()`). Anything else throws `bad-input`. Your players hear nothing different.
 
-Keep the moment on screen for a second or two after it: the clip ends `after` seconds past it. It records the largest canvas on the page that is 320 by 180 or more; a game drawn without a canvas gets no clips. It stops while the tab is hidden, never runs for a guest, a test session or a player who turned the moments’ offers off, and is skipped on a device the browser says has under 4 GB of memory. The encoder runs while your game plays, so keep an eye on your frame rate in your analytics after you turn it on.
+Keep the moment on screen for a second or two after it: the clip ends `after` seconds past it. It records the largest canvas on the page that is 320 by 180 or more; a game drawn without a canvas gets no clips. It stops while the tab is hidden and while one of PlayerTwo’s pay cards or panels is open over your game (a purchase, the shop screen, a donation: what it had kept is let go, so a clip never jumps over that time and a phone has the memory paying needs; it begins again a moment and a half after it closes), never runs for a guest, a test session or a player who turned the moments’ offers off, and is skipped on a device the browser says has under 4 GB of memory, and on a phone of 4 GB (since 2026-12-19: taps there waited over a second while it ran). It begins only once your game has loaded: `p2.loading.done()`, `p2.gameplay.start()` or `p2.loading.progress(1)`, or 20 seconds after the SDK found PlayerTwo if your game says none of them. The encoder runs while your game plays, so keep an eye on your frame rate in your analytics after you turn it on.
 
 **Shared clips go up to PlayerTwo.** The first time a player shares a clip (any way out of the sheet: X, Instagram, TikTok, Save or Copy link), its video (MP4 or WebM, 40 MB at most) and a picture go up to PlayerTwo’s file store, and the clip has a page at the address on the video: the clip playing, who clipped it, and a **Play** button to your game. It is kept 90 days, then its page says it’s gone; its player can take it down sooner. A player shares 20 clips a day at most. `PlayerTwo.plus/moment/<player>` alone is the player’s creator code: their page, with their referral.
+
+For longer videos the player makes on purpose (16:9 or 9:16, a hook line, their face cam and mic), Clip it also gives your game PlayerTwo’s [creator recorder](https://playertwo.plus/docs/sdk#creator).
 
 ### Clip rewards: the players a clip brings
 
@@ -421,11 +503,11 @@ A player who comes to your game through someone’s shared clip, or a link to yo
 }
 ```
 
-- **Real play**: every goal also needs 2 minutes of real play (the player’s input in your game: a key, a press, a touch, a gamepad; a tab left open doesn’t count). The SDK notices that there was input, never what it was. Play as a guest doesn’t count: a player brought while signed out is kept in their browser until they sign in, and their play counts from then.
+- **Real play**: every goal also needs 2 minutes of real play (the player’s input in your game: a key, a press, a touch, a gamepad; a tab left open doesn’t count). The SDK notices that there was input, never what it was, and the player’s page counts each minute with some. (Fixed Dec 14, 2026: until then a `presence.set` lost the real play since the minute before, so a game that sets its line often counted much less than was played.) Play as a guest doesn’t count: a player brought while signed out is kept in their browser until they sign in, and their play counts from then.
 - **Not counted**: a player who had played your game before arriving; two accounts ever signed in on the same browser (`same-device`); past the sharer’s weekly number (`capped`); past the days (`lapsed`). Only what happens after they arrived counts: an older trophy or score doesn’t.
 - **When**: PlayerTwo looks every few minutes. The sharer gets a notice (“Golden Skin is yours in Skyhold”) and the product is theirs at once, as a purchase’s would be: `p2.store.owned`, your server’s receipts and a room’s owned list all show it. A product they already own (not a consumable) isn’t given twice.
 - **Your webhook** hears `referral` for each one rewarded: the game, `player` (the brought player’s id for your game), `by` (the sharer’s), `byHandle`, `via` (`clip` or `link`), `clip`, `goal`, `reward` (the product’s key, or null) and `arrived`: reward them in your own way too.
-- **Your numbers**: your game’s Analytics shows clips shared, their views, players brought, goals reached, rewards given, what wasn’t counted and why, and the sharers who brought the most.
+- **Your numbers**: your game’s Analytics shows clips shared, their views, players brought, goals reached, rewards given, what wasn’t counted and why, and the sharers who brought the most. Your agent reads them a day at a time, by moment, in [`get_game_analytics`](https://playertwo.plus/docs/sdk#analytics)’s `clips`, and each one in the event export (`p2.clip`, `p2.brought`), from Dec 14, 2026.
 
 ```
 # your goal, by your server's word (goal { "kind": "server" }): this player reached it
@@ -442,6 +524,27 @@ curl https://playertwo.plus/api/v1/sdk/server/grants \
 ```
 
 `sdk/server/goals` answers `409` `not-server-goal` unless your goal is `server`; a player nobody brought answers `{ counted: false, state: "none" }`, one without the real play yet `{ counted: false, state: "open", why: "real-play" }` (ask again later). `sdk/server/grants` gives any of your products to anyone who has played your game (`404` `unknown-player` otherwise, `unknown-product` for a key you don’t have, `403` `demo` for a demo-only player), with a notice saying your `note` (140 characters); 2,000 an hour per game. A test player’s grant is a test, with no notice.
+
+### Brought by a friend: welcome them
+
+```
+const p2 = await PlayerTwo.init();
+if (p2.brought) {
+  const { by, via, reward } = p2.brought;   // via: "clip" or "link"
+  welcome(`${by.name} brought you here`);
+  if (reward === "waiting") hint(`Finish your first match and ${by.name} gets the Golden Skin`);
+  if (reward === "sign-up") hint(`Sign up and finish a match, and ${by.name} gets the Golden Skin`);
+}
+```
+
+`p2.brought` says who brought the player to your game, or `null`: a player who had **never played your game** and came through a friend’s clip (its page, or its **Play** button) or a friend’s link to your game carrying their `?ref=`, exactly as [Clip rewards](https://playertwo.plus/docs/sdk#clip-rewards) counts them. It is there as the game starts, from their first session on, guests included (a guest’s is kept in their browser), and on every session after: welcome them once by keeping that you did in your saves.
+
+- **`by`**: the friend, `{ id, handle, name }`; `id` as your game knows players (their `p2.me()` id in your game, the `by` of your `referral` webhook).
+- **`via`**: `"clip"` or `"link"`; `clip`, the clip’s id (its page is `playertwo.plus/moment/<handle>/<clip>`), or null; `at`, when they arrived (ms since 1970).
+- **`reward`**, where the friend’s reward stands: `"waiting"` (theirs once this player reaches your Clip rewards goal, with the 2 minutes of real play every goal needs), `"sign-up"` (a guest: play as a guest doesn’t count, so it waits until they sign up, then their goal counts), `"given"`, or `"none"` (your days passed, the friend reached your weekly number, or the two share a browser). It is read as the session opens: `"waiting"` can still end as `none` when the goal is reached (a shared browser or the friend’s week is checked then), and a guest who signs up from your game ([p2.signUp](https://playertwo.plus/docs/sdk#sign-up)) gets a new session, with `"waiting"`.
+- **Where**: in PlayerTwo’s player on the web and PlayerTwo’s iPhone app. Not in a studio’s test player, the desktop app, or a card on X (null there). Your own links carry what you put in them as [p2.params](https://playertwo.plus/docs/sdk#call-identity); a friend’s link to your game page counts with `?ref=<their handle>`.
+- **On localhost**: `PlayerTwo.init({ local: { brought: true } })`, or some of its fields (`{ brought: { via: "link", reward: "sign-up" } }`), and the stand-in answers as a friend’s clip would.
+- **Counting them**: your agent reads the players brought a day at a time (by a clip or a link, and the browsers that arrived signed out) in [`get_game_analytics`](https://playertwo.plus/docs/sdk#analytics)’s `clips`, and each arrival in the event export as `p2.brought` (`what: "brought"`, with its visit, so you can follow their first sessions), then `goal` and `reward` as they come.
 
 ### Notifications from your game
 
@@ -483,6 +586,62 @@ addEventListener("resize", async () => { const s = await p2.screen.edges(true); 
 ```
 
 On a phone, PlayerTwo’s player keeps games inside the screen’s safe area by default: an iPhone held sideways gives a page 734 of its 852 px, with black at the sides and under it. A game that keeps its own buttons clear of the notch, the rounded corners and the home bar can take the whole screen: `p2.screen.edges(true)` draws it under them (from 2026-12-07), keeps PlayerTwo’s own bar and notes clear of them, and resolves `{ edges, insets }`, how many CSS pixels of each side of your frame are under them. A frame can’t read the screen’s safe area itself (`env(safe-area-inset-*)` is 0 in a frame), which is why it is never on unless your game asks, and why the insets come from here. When the Player turns your game a quarter for an upright phone, the insets are already turned with it: `left` is your frame’s left, wherever the notch is. Ask again when your page resizes (the phone turned) for the new ones. `p2.screen.edges(false)` gives the safe area back. On a computer, a tablet, or outside PlayerTwo’s player it changes nothing: `{ edges: false }`, every inset 0.
+
+### The creator recorder
+
+```
+// your Record button, only where the recorder is offered
+recordButton.hidden = !p2.creator.available();
+
+recordButton.onclick = async () => {
+  const r = await p2.creator.open({ layout: "9:16", hook: "Watch me clutch this", camera: "frame", mic: true });
+  // r: { recorded: true, shared, seconds } or { recorded: false, shared: false, reason }
+};
+
+// hide your own buttons while it records (the recording is your canvas, not your page)
+p2.creator.on("start", () => hud.classList.add("recording"));
+p2.creator.on("stop", () => hud.classList.remove("recording"));
+```
+
+PlayerTwo’s own recorder, so your players can make a video of their play for YouTube, Reels, TikTok and Shorts without you building one. `p2.creator.open()` opens its panel over your game, live: your game shrinks into the exact shape the video posts in (**16:9** or **9:16**, switched at the top), the rest blurred. The player types the hook on the picture, where viewers will read it over the first two seconds (or presses **Suggest**), picks their camera (**Off**, a face cam in a **Frame**, or **Cut out**: the player without their room) and mic in the dock, and presses the red shutter: 3, 2, 1 on it, then they play on, with only faint corner marks for what is in the shot, a small REC pill and the shutter as Stop; none of it is in the video. **Esc** or Stop ends it (your game doesn’t hear that Esc); at its length it stops itself. The video ends on a two-second card, **Play** your game and the video’s own address, and PlayerTwo’s share sheet opens over your game with it (Save, X, Instagram, TikTok, Copy link, and **Record another**, which opens the panel again). The call resolves once the player is done. It never rejects.
+
+- **`p2.creator.available()`**: whether it is offered here now (true or false, at once). True in PlayerTwo’s player for a signed-in player when your listing has **Clip it** on, in a browser that can record a canvas, and on `localhost`. False for a guest, in a test session, in PlayerTwo’s desktop app and anywhere else.
+- **`p2.creator.open(options)`**: from a press on your own button. Every option is where the panel starts the first time; the player can change it, and from then on it opens with their own last format, camera and mic (kept in your game’s localStorage as `p2-creator-picks`, a few bytes; with saves in auto mode they go with the player’s saves to their other devices), so the next recording is one press. `layout` `"9:16"` (at first) or `"16:9"`; `hook` the first two seconds’ line (60 characters); `ideas` up to 12 lines for its Suggest button (60 characters each; PlayerTwo’s own when none, some with your game’s title); `camera` `"off"` (at first), `"frame"` or `"cutout"`; `mic` (false at first); `seconds` the longest it records (10 to 180, 60 at first); `countdown` (0 to 5 seconds, 3 at first); `corner` where a framed face cam sits when the layout leaves no room beside your game (`"bottom-right"` at first); `audio` your game’s sound in it (true at first). A value out of range takes the nearest one; one it doesn’t know, what is set at first. Resolves `{ recorded: true, shared, seconds }` (`shared`: the player shared or saved it from the sheet; `seconds` without the end card; after **Record another**, for them all: recorded if any was, shared if any was, the last one’s seconds), or `{ recorded: false, shared: false, reason }`: `off` (not offered here), `busy` (it is open already), `no-canvas` (no canvas of 320 by 180 or more on the page), `cant` (this browser can’t record it), `closed` (the player closed the panel or pressed Esc, or you called stop() before it started), `short` (under 3 seconds recorded: nothing kept) or `error`.
+- **`p2.creator.stop()`**: stops it now, as the player’s Stop does: for a game that ends the run itself. Before it records, it closes the panel.
+- **`p2.creator.on(type, fn)`**: `"start"` as it begins recording (the panel has gone: play on), `"stop"` as it ends. Returns how to stop listening. Anything else throws `bad-handler`.
+
+**What it records.** Your game’s largest canvas of 320 by 180 or more (as [Clip it](https://playertwo.plus/docs/sdk#clips) does; a game drawn without a canvas gets `no-canvas`), whole, on a blurred copy of itself where the layout leaves room. In 9:16, a landscape game runs across the middle, the hook line above it and the camera under it; in 16:9, the line is over the top of your game and a framed face cam sits in `corner`; a cut-out always stands on the bottom edge. Your page’s other elements (HTML menus, a HUD made of elements) are not in it: draw what you want seen into the canvas. 30 frames a second: 1920 by 1080 (or 1080 by 1920) at 4.5 Mbps on a computer or tablet, 1280 by 720 (or 720 by 1280) at 2.5 Mbps on a phone or a device the browser says has under 8 GB of memory. An MP4 (H.264, AAC) where the browser makes one (Chrome, Edge, Safari on a Mac, iPhone and iPad), else WebM (Firefox). It stops itself at its length or at 110 MB, whichever comes first; a device with under 4 GB of memory records 60 seconds at most.
+
+**Sound.** Your game’s Web Audio as the SDK hears it (as clips hear it: `p2.clips.audio` for sound it can’t hear on its own; `audio: false` leaves it out) and the player’s mic, with the browser’s echo cancellation, mixed into one track at 128 kbps. The browser asks the player for the mic the first time they turn it on; a no turns it off and the panel says so.
+
+**The camera.** Only with [Camera](https://playertwo.plus/docs/sdk#camera) on in your listing: without it the panel shows no camera choice at all, whatever `camera` says. What the camera sees stays in your game’s frame; PlayerTwo’s page never gets it. **Cut out** runs MediaPipe’s selfie segmentation (Apache 2.0) on the player’s device, at most 15 times a second, loaded from PlayerTwo only when the player picks it (about 10 MB the first time, then kept by their browser). A device without WebAssembly SIMD, with under 4 GB of memory, or too slow for it (over 90 ms a frame) gets the face cam in a Frame instead, and the panel says so. It costs frame rate: watch your game’s in your analytics.
+
+**While it records** your game runs and is played as ever; the recorder’s panel takes presses and keys only while it is open (none reach your game then, the countdown too), and gives the keys back to your canvas as it starts; then it takes only Esc, and a press on its Stop. The panel is set in PlayerTwo’s own type, loaded from PlayerTwo with it, with your listing’s colour for its accents. The recording pauses, and goes on where it was, while the tab is hidden and while one of PlayerTwo’s pay cards or panels is over your game. Clip it’s own recording stops meanwhile (two encoders at once is one too many on a phone) and begins again after. Compositing and encoding cost frame rate too: a game that drops frames on phones may want a lighter setting while `"start"` holds.
+
+**Shared, it goes up to PlayerTwo as a clip does.** The video’s page (`PlayerTwo.plus/moment/<player>/<id>`, the address on its end card) is made as the recorder stops; the video goes up the first time the player shares it, any way out of the sheet (120 MB at most; ten recordings a day a player, within the 20 clips), and plays on its page (wide for 16:9) with a **Play** button to your game, kept 90 days. Players it brings count toward [your clip reward](https://playertwo.plus/docs/sdk#clip-rewards). Nothing leaves the device until the player shares it.
+
+**On your computer** (`localhost`) it works the same, Cut out too, without a page or a share sheet: the finished video shows in the recorder’s own card with **Save video** and **Record another**. PlayerTwo’s player does the same when its share sheet can’t open (another of its sheets is open).
+
+### The camera
+
+```
+// your recorder's face cam: offer it only where it can work
+if (await p2.camera.available()) showFaceCamOption();
+
+// once the player picks it
+try {
+  const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+  faceCam.srcObject = cam;
+} catch { /* the player said no, or there is no camera: record without it */ }
+```
+
+Turn on **Camera** in your game’s listing (its editor, or `camera: true` in the listing an agent sends) and its frame in PlayerTwo’s player may ask for the camera, with the browser’s own `getUserMedia`: for a face cam in your own recorder, say. Off unless you turn it on, and nothing is asked until your game asks.
+
+- **`p2.camera.available()`**: whether your frame may ask for the camera here (true or false): true in PlayerTwo’s player with Camera on, and on `localhost`.
+- **The browser asks the player first**, every time it would for any site, and says it as PlayerTwo’s address (the page your frame is in). A browser keeps the player’s yes for that address, so only games with Camera on get a frame that may ask. Ask only after the player picks the camera in your game, and handle a no (or no camera at all): keep going without it.
+- **What the camera sees is your game’s alone**, in its own frame: PlayerTwo’s page never gets it. A clip the player records with it is yours to save or share as your game does (p2.clips keeps only your game’s biggest canvas, so a face cam drawn into it is in those clips). Or use PlayerTwo’s own recorder, with its face cam and cut-out: [p2.creator](https://playertwo.plus/docs/sdk#creator).
+- **Not in PlayerTwo’s desktop app**, which allows the microphone only: there `getUserMedia` with video is refused.
+- **Not in PlayerTwo’s iPhone app**: there `p2.camera.available()` is false.
 
 ### Touch controls
 
@@ -600,9 +759,11 @@ p2.bugs.context({ boss: "Warden" });   // added to the rest
 p2.bugs.context({ boss: null });       // taken away
 ```
 
-**The replay**: on a computer or a tablet, the SDK records your largest canvas as it is drawn (the browser’s own video encoder, 30 frames a second, the picture only, no sound; pieces of 25 seconds, the one before kept), so when the player presses Report a bug their card shows the last 20 seconds of play, which go with the report unless they leave it out. Never on a phone (its battery), a device under 4 GB of memory as the browser says it, a canvas under 320 by 180, or while the tab is hidden; stopped on any error. A game whose studio turned on [Clip it](https://playertwo.plus/docs/sdk#clips) shares the same recording. To keep your game off it, say so in `init`: `PlayerTwo.init({ replay: false })`. **Record it** on the card lets the player record the bug happening, up to 30 seconds, on any device that can (through the SDK; a game without it, on a computer, through the browser’s own screen sharing, which asks them first), and **Add** takes up to 3 pictures or videos from their device. They go to PlayerTwo’s file store as the report is sent, with the **strip**: six frames of the recording over its last 20 seconds in one picture, each marked with how long before the report it was, for the email and for an agent that reads pictures but not video.
+**The replay**: on a computer or a tablet, the SDK records your largest canvas as it is drawn (the browser’s own video encoder, 15 frames a second, at most 1,280 pixels along its longest side; the picture only, no sound; pieces of 25 seconds, the one before kept), so when the player presses Report a bug their card shows the last 20 seconds of play, which go with the report unless they leave it out. Never on a phone (its battery), a device under 4 GB of memory as the browser says it, before your game has loaded (as Clip it, above), a canvas under 320 by 180, while the tab is hidden, or while one of PlayerTwo’s pay cards or panels is open over the game (what it had kept is let go then); stopped on any error. A game whose studio turned on [Clip it](https://playertwo.plus/docs/sdk#clips) shares the same recording, made as Clip it makes it (30 frames a second, 1,920 pixels at most). A canvas bigger than that is recorded as a smaller copy: a 2D canvas, or a WebGL one made with `preserveDrawingBuffer`, is copied on the SDK’s own frames; any other WebGL canvas right after your game draws a frame, since its picture is gone once the browser has shown it. To know when that is, the SDK watches for your game’s first draw call after each copy: for that moment it puts its own in front of `clear`, `drawArrays`, `drawElements` and the like on the context object itself, and one you have put your own in place of is left as it is. A frame you go on drawing after an `await`, or in a second animation-frame callback, is copied again, so the copy is of the whole frame; one finished in a later task (a second timer) may be copied part-drawn. It has to see the context made, so load the SDK before your game makes it (PlayerTwo’s hosted builds load it first). A canvas whose context it didn’t see made, or that draws only through copies of those calls taken beforehand, is recorded whole at the same frame rate, and so is a WebGL canvas made without `preserveDrawingBuffer` in Firefox, which can’t be told when a frame is ready (a copy there reads the whole picture back from the graphics card, in the middle of a frame drawn in steps). To keep your game off it, say so in `init`: `PlayerTwo.init({ replay: false })`. **Record it** on the card lets the player record the bug happening, up to 30 seconds, on any device that can (through the SDK; a game without it, on a computer, through the browser’s own screen sharing, which asks them first), and **Add** takes up to 3 pictures or videos from their device. They go to PlayerTwo’s file store as the report is sent, with the **strip**: six frames of the recording over its last 20 seconds in one picture, each marked with how long before the report it was, for the email and for an agent that reads pictures but not video.
 
-The freeze watch asks the SDK every 2 seconds whether your page still answers, once it has answered once; a page that holds its main thread 8 seconds or more (a long load done in one go, a busy loop) is said to the player as not responding, with Wait and Restart, and kept once a session as a freeze. Break long work up across frames, or move it to a worker. The ping is answered by the SDK itself: nothing reaches your code. While your game loads, the answer also says what it is loading ([the loading watch](https://playertwo.plus/docs/sdk#call-gameplay)): a stall is kept the same way, its facts’ `load` saying where (`at`: page, file, progress or failed; `stalled`; the `file`’s name, its HTTP `status`, 0 for no answer, and `size` in bytes; `progress`; `secs`; the `files` and `mb` loaded; up to five `failed`), and any report filed while it loads carries the same. `freezes.loading` counts the 7 days’ that came while it loaded, with the three files they stalled at most often, and `freezes.builds` counts them by build, your live build marked. From Dec 7, 2026, a freeze kept on a build that is no longer your game’s live build is dismissed by PlayerTwo within the hour, with a note saying so, so the open ones are always about the build players have now.
+The freeze watch asks the SDK every 2 seconds whether your page still answers, once it has answered once; a page that holds its main thread 8 seconds or more (a busy loop; 20 seconds while it is still loading, until it says `p2.loading.done()` or `p2.gameplay.start()`) is said to the player as not responding, with Wait and Restart, and kept once a session as a freeze. Break long work up across frames, or move it to a worker. The ping is answered by the SDK itself: nothing reaches your code. While your game loads, the answer also says what it is loading ([the loading watch](https://playertwo.plus/docs/sdk#call-gameplay)): a stall is kept the same way, its facts’ `load` saying where (`at`: page, file, progress or failed; `stalled`; the `file`’s name, its HTTP `status`, 0 for no answer, and `size` in bytes; `progress`; `secs`; the `files` and `mb` loaded; up to five `failed`), and any report filed while it loads carries the same. `freezes.loading` counts the 7 days’ that came while it loaded, with the three files they stalled at most often, and `freezes.builds` counts them by build, your live build marked. From Dec 7, 2026, a freeze kept on a build that is no longer your game’s live build is dismissed by PlayerTwo within the hour, with a note saying so, so the open ones are always about the build players have now.
+
+**How its start went** (from Dec 14, 2026): every report carries `start`, the Player’s own timings in ms since your game’s frame opened: `loaded` (its page’s load event), `hello` (the first hello the Player heard from your SDK; `hellos`, how many), `ready` (its session handed to your game), `stage` (how far it got: `hello` none heard, `origin` only from an address that doesn’t speak for your game, `session` heard but its session not open, `err` its code, `ready`), `hosted` (a build PlayerTwo serves, whose page always says hello), `silent` (p2.silent was kept), `late` (the SDK found PlayerTwo after init gave up: `tries`, `after` in ms) and `nav` (your page’s request as the player’s browser timed it, Chrome, Edge and Firefox: `start` and `total`, and on PlayerTwo’s games host also `dns`, `connect`, `tls`, `wait` for its first byte, `body`, `size` in bytes, `proto` and `status`). A report from a game whose SDK never spoke to the Player has no picture, no black box (`trail` and `box` null), no `net` and the Player’s own reading of the device (`device.from` is `"player"`, not `"sdk"`): its `start` says why, and your studio and the email say it in a line (“Its page loaded in 4.2 s, but PlayerTwo’s SDK in it never said hello”).
 
 For your agent (MCP: get_bug_reports, get_bug_report, close_bug_report, message_bug_reporter, get_bug_reporter_messages)
 
@@ -682,13 +843,15 @@ Authorization: Bearer p2_agent_...
 Under your game’s own figures in your studio’s Analytics, **Players and the store**, and the same for your agent. Everything is a total or a share: never a player’s name, email or money, and at most your game’s own id for a signed-in player (the one `p2.player.id` gives you). Your own team is left out (your studio’s owner and members, your testers, PlayerTwo’s admins and test players), so your own play and test buys don’t skew it; `who=team` shows theirs alone. A test buy never counts. From players in PlayerTwo’s player on the web who didn’t turn counting off, kept 13 months.
 
 - **Players**, a day at a time: visits, players (an account, else a browser), new (opening it for the first time) and returning, signed in, guests (a card on X, PlayerTwo in Instagram’s browser) and signed out.
-- **How far visits got**: opened it, its page loaded, on screen, `p2.loading.done()`, play begun (`p2.gameplay.start()`, or from Dec 7, 2026, the player’s first press when your game never calls it: `inferred` says how many; a game that called it in the last 30 days counts its own alone), closed (a tab closed outright isn’t always heard). And from Dec 7, 2026: `stalled`, the visits whose loading the player was told stalled or ran slow ([the loading watch](https://playertwo.plus/docs/sdk#call-gameplay)), and `nogpu`, the visits on a device that couldn’t start the graphics your game needs (checked before it loads, or its own error at the start).
+- **How far visits got**: opened it, its page loaded, on screen, `p2.loading.done()`, play begun (`p2.gameplay.start()`, or from Dec 7, 2026, the player’s first press when your game never calls it: `inferred` says how many; a game that called it in the last 30 days counts its own alone), closed (a tab closed outright isn’t always heard). And from Dec 7, 2026: `stalled`, the visits whose loading the player was told stalled or ran slow ([the loading watch](https://playertwo.plus/docs/sdk#call-gameplay)), and `nogpu`, the visits on a device that couldn’t start the graphics your game needs (checked before it loads, or its own error at the start). And from Dec 14, 2026: `silent`, the visits where a build PlayerTwo hosts still had no session 10 seconds after its page loaded, and not because PlayerTwo said no (its SDK never said hello, or its session didn’t open in time), and `late`, the visits whose SDK found PlayerTwo only after init gave up ([Started late](https://playertwo.plus/docs/sdk#started-late): the starts its retry saved).
 - **Times**, the middle and the slowest 10%: its page loaded, on screen, loading done (from Nov 22, 2026), a visit on screen, a play from start to stop; and frame rate, the middle and the low 10%, from the SDK’s samples.
 - **On phones and on computers**, under the times, always the last 30 days whatever the span (worked out every hour, real players only, so the same with `who=team`): the sessions measured, the frame rate and the middle time it takes to load, and whether its page shows its **On phones** mark or what it still needs: Smooth on phones from 30 phone sessions with a frame rate at 50 fps or more, Runs well on phones at 30 to 49, nothing below (“41 of 30 phone sessions · 44 fps: shows Runs well on phones”). The frame rate comes from the SDK’s samples, so a game without the SDK has load times but no frame rate, and no mark. Your agent gets the figures as `measured` (phones and computers: sessions, load time p50 and p90, frame rate and slow frames, `session`, the middle session in seconds from the game showing until it was closed, from Dec 7, 2026, and `mark`). A middle session on phones under 40% of the one on computers, from 30 sessions on each, tells a phone’s player it plays best on a computer ([Best on a computer](https://playertwo.plus/docs#pages-best-on)). How each is measured: [Measured](https://playertwo.plus/docs/measured).
+- **Phone budget** (`measured.budget`, from Dec 19, 2026), from the same 30 days of real phone sessions, each line `met` true or false, or null until there are 30 sessions: loads in 4 s or less in the middle and 10 s or less for the slowest 10%; a frame rate of 50 fps or more, and 30 or more for the slowest 10% of samples; 10% of frames or fewer slower than 25 ms; and the main thread held by long tasks (50 ms or more) for 5% of play or less. Each line has `now` and `aim` in words.
 - **SDK checklist** (`sdk`, the same for `who=team`): which of these calls its players used in the last 30 days, each `yes`, `part`, `team`, `set` or `no` with its figures in a few words, and beside each, when the figures say something, PlayerTwo’s share of new players back in week two for the public games that use it and for those that don’t. Worked out once a day; in your studio it is a card in the game’s Overview ([how each line is judged](https://playertwo.plus/docs#dev-sdk-check)).
 - **Coming back**: of the players who first opened it on a day, how many opened it again exactly 1, 7 and 30 days later (none until that day has passed); and for the span.
 - **Visits by** build (the one its frame loaded, else the one live then), device, browser, country, where the visit came from (Google, X, Direct, PlayerTwo, ...) and where on PlayerTwo it was opened (its page, PlayerTwo’s home, the Plaza, search, an invite or join link).
 - **The store**, each product a day at a time (from Nov 22, 2026): asked to sell (`p2.store.buy` or `pay`), refused before PlayerTwo’s card and why (`guest`, `no-game`, `owned`, `unknown-product`, ...), the card shown, sent to add money, paid (and paid after adding money), not now; and sold and made, from the payments themselves. Charges your server priced are one line, `charge`. And `p2.store.list()` calls; guests refused at a buy, asked to sign up (`p2.signUp`) and how many said yes, and guests whose play went into an account; and the share of signed-in players with money in their PlayerTwo Balance, from 10 players up (never an amount).
+- **Clips and the players they bring** (`clips`), a day at a time (from Dec 14, 2026): clips `made` (PlayerTwo’s share sheet made one of your game’s clips ready to share), `shared` (its video up, its page live: from Dec 11), `viewed` (its page seen by someone other than its player, once a day a browser) and `play` (its page’s Play pressed), and each of those by `moments`: the label your game passed to [`p2.clips.mark`](https://playertwo.plus/docs/sdk#clips) (`kind` `mark`), or a board or trophy PlayerTwo clipped on its own (`best`, `trophy`), the 20 with the most made and the rest together as `(other)`, each with the players its clips brought. Players `brought`, exactly as [Clip rewards](https://playertwo.plus/docs/sdk#clip-rewards) counts them, on the day they arrived: `fromClip` and `fromLink`; `signedOut`, browsers that arrived signed out (`p2.brought`’s `sign-up`), each in `brought` too once it signs up. Then, on the day it happened: `goals` reached, `met` (the sharer rewarded), `given` (your product given), and not rewarded, `capped` (the sharer’s week was full) and `sameDevice`; `lapsed` (your days ran out first); and in the totals `open`, still waiting. With your Clip rewards as set (`on`, `rewards`). Made, shared, viewed and play come from the visits, as every figure here (a browser that turned counting off sends none); brought, goals and rewards are PlayerTwo’s own records, every one. Your team is left out by who did it: for brought, goals and rewards, the player brought.
 
 Players and the store (MCP: get_game_analytics)
 
@@ -712,7 +875,12 @@ Authorization: Bearer p2_agent_...
                             "paidAfterFunds": 2, "cancelled": 35, "cancelledAtFunds": 27, "sold": 3, "revenue": 11.97, "made": 9.58,
                             "days": [...] }, ...],
              "totals": { ... }, "guests": { "refused": 15, "askedToSignUp": 9, "saidYes": 4, "signedUp": 3 },
-             "funded": { "share": 18.2, "of": 66 } } }
+             "funded": { "share": 18.2, "of": 66 } },
+  "clips": { "on": true, "rewards": { "goal": { "kind": "play", "minutes": 10 }, "product": "storm-case", "days": 30, "weekly": 10 },
+             "day": [{ "d": "2026-12-14", "made": 40, "shared": 12, "viewed": 230, "play": 31, "brought": 9, "fromClip": 7, "fromLink": 2,
+                       "signedOut": 14, "goals": 4, "met": 3, "given": 3, "capped": 1, "sameDevice": 0, "lapsed": 0 }, ...],
+             "totals": { ..., "open": 6 },
+             "moments": [{ "name": "spike", "kind": "mark", "made": 22, "shared": 8, "viewed": 160, "play": 20, "brought": 6, "met": 2 }, ...] } }
 ```
 
 One of your events, by a key of its data (MCP: get_game_events with name and by)
@@ -767,12 +935,17 @@ The events themselves
 ```
 GET /api/v1/agent/games/<slug>/export?days=7&format=ndjson    // json (with next), ndjson or csv; &name= one name
 {"at":"2026-11-21T18:02:11.204Z","name":"slot_offer","data":{"where":"case_full"},"visit":"Qm1x...","player":"f3K...","build":"1.4.0"}
+{"at":"2026-12-14T19:40:02.511Z","name":"p2.clip","data":{"what":"viewed","clip":"Xk29aQ7m","moment":"spike","kind":"mark"},"visit":"Zt8c...","player":null,"build":"1.4.0"}
+{"at":"2026-12-14T19:40:03.020Z","name":"p2.brought","data":{"what":"brought","via":"clip","clip":"Xk29aQ7m","by":"a7Q...","signedIn":true},"visit":"Rb2w...","player":"k9L...","build":"1.4.0"}
+{"at":"2026-12-14T20:01:44.000Z","name":"p2.brought","data":{"what":"goal","state":"met","goal":{"kind":"play","minutes":10},"by":"a7Q...","via":"clip","clip":"Xk29aQ7m","arrived":"2026-12-14T19:40:03.020Z"},"visit":null,"player":"k9L...","build":null}
 // 5,000 a page, newest first; the page before: &before=<next> (a file's next is in its x-next header)
 ```
 
-- **A funnel’s steps**, 2 to 8 in order: your `p2.track` names, and PlayerTwo’s own steps: `p2.open`, `p2.loaded`, `p2.shown`, `p2.ready` (loading done), `p2.play` (play begun; an inferred start too, for a game that never calls `start()`), `p2.stop`, `p2.close`, `p2.store.list`, `p2.store.ask`, `p2.store.refused`, `p2.store.sheet`, `p2.store.funds`, `p2.store.cancel`, `p2.purchase`. Per visit, each step in the same visit at or after the one before; per player, across their visits in the span. Each step says its count, its share of the first and of the step before, and the middle time from the step before.
+- **A funnel’s steps**, 2 to 8 in order: your `p2.track` names, and PlayerTwo’s own steps: `p2.open`, `p2.loaded`, `p2.shown`, `p2.ready` (loading done), `p2.play` (play begun; an inferred start too, for a game that never calls `start()`), `p2.stop`, `p2.close`, `p2.store.list`, `p2.store.ask`, `p2.store.refused`, `p2.store.sheet`, `p2.store.funds`, `p2.store.cancel`, `p2.purchase`, and (from Dec 14, 2026) `p2.clip` (any of a clip’s steps: made, shared, its page seen, its Play pressed), `p2.brought` (a visit arriving through someone’s clip or link), `p2.silent` and `p2.late`: `p2.clip,p2.brought,p2.open,p2.play` per visit follows a clip’s viewers into your game. Per visit, each step in the same visit at or after the one before; per player, across their visits in the span. Each step says its count, its share of the first and of the step before, and the middle time from the step before.
 - **Naming your events** so funnels read well: one name for each moment, in the order they happen (`shop_open`, `offer_shown`, `buy_click`), the details in its data (`{ where: "case_full", slots: 3 }`) rather than in the name, and no name that changes with a value. Call `p2.store.buy` right after your own `buy_click`: PlayerTwo’s steps carry on from there.
-- **The export**’s visit is an id made for your game alone (no other game’s matches it), its player your game’s own id for a signed-in player (null for a guest or a signed-out one), its build the one their frame loaded. PlayerTwo’s steps carry only their own few fields (`ms`, `secs`, `k` the product’s key, `r` a refusal’s code, `f` 1 after adding money).
+- **`p2.silent`** (from Dec 14, 2026): a build PlayerTwo hosts whose page loaded but still had no session from PlayerTwo 10 seconds later, once a frame load. 10 seconds because PlayerTwo puts the SDK first in a hosted page, so it says hello before your own scripts run; init gives up after 1.5 seconds by default; a slow phone still has time to open its session; and it comes before the loading watch’s first word, at 20. Only builds PlayerTwo hosts: a game on its own site starts the SDK when its own code says, so its silence means nothing. Never when PlayerTwo refused the session (signed out, not theirs): that is an answer. Its data: `ms` since the frame opened; `load`, its page’s load event in ms since the frame opened; `stage` (`hello`: no hello heard; `origin`: one only from an address that doesn’t speak for your game; `session`: heard, its session not open yet, or not then, `err` its code); `hello` (ms) and `hellos` when one was heard; `hid` 1 when the tab was hidden meanwhile; `nav`, your page’s request as the player’s browser timed it (as a bug report’s `start.nav`); `conn`, the connection as the browser reads it (`type` such as `4g`, `rtt` in ms, `down` in Mbit/s; Chrome and Edge). **`p2.late`**: the SDK found PlayerTwo after init gave up, once a frame load: `ms` since the frame opened, `tries` (its hellos since), `after` (ms after init gave up), `why` init gave up (`not-on-player-two`, `timeout` or the session’s error code), and `silent` 1 when `p2.silent` came first.
+- **The export**’s visit is an id made for your game alone (no other game’s matches it), its player your game’s own id for a signed-in player (null for a guest or a signed-out one), its build the one their frame loaded. PlayerTwo’s steps carry only their own few fields (`ms`, `secs`, `k` the product’s key, `r` a refusal’s code, `f` 1 after adding money). `p2.open` also has `demo`, `guest` and `owns`, and its visit’s `device` (`phone`, `tablet` or `desktop`) and `source` (where the visit came from, as your Analytics names it: `Instagram`, `X`, `Google`, a link’s `utm_source`, `Direct`), each null when not known: follow a visit’s other events by its `visit`, and a signed-in player’s visits by `player`.
+- **Clips and the brought in the export** (from Dec 14, 2026): `p2.clip`, with `what` (`made` and `shared`, its player’s; `viewed` and `play`, the viewer’s, a signed-out one by their visit alone), `clip` (its id, as `p2.brought.clip`), `moment` and `kind` as above. `p2.brought`: `what: "brought"`, a visit arriving through someone’s clip or link new to your game, signed in or not (`via`, `clip`, `by` the sharer’s id for your game as `p2.brought.by.id`, `signedIn`), so its `visit` leads to their first `p2.open` and on; `what: "goal"`, the brought player reached your goal (`state` `met`, `capped` or `same-device`, `goal`, `by`, `via`, `clip`, `arrived`), the brought player’s; `what: "reward"`, your product given for it (`product`, `for` the brought player’s id), whose `player` is the sharer. PlayerTwo’s server decides goals and rewards, outside any visit: their `visit` and `build` are null, so follow them by `player`. Never a handle or an account: players by your game’s ids alone. `&name=p2.clip` or `p2.brought` for those alone.
 - **A day’s digest**: your studio’s [webhooks](https://playertwo.plus/docs/webhooks) can hear `daily`, sent after 00:15 UTC for each of your games: `{ event: "daily", game, day, players, new, visits, shown, sessionSecs, store: { asks, refused, sheet, funds, paid, cancelled, sold, revenue } }` (a Discord address gets it as a line).
 - Each with `?days=1|7|30|90|365` (7 when not said) and `?who=players|team`; 422 `bad-days`, `bad-who`, `bad-name`, `bad-key`, `bad-steps` or `bad-per`; 404 for a game that isn’t yours. Up to 600 of these an hour; the same one within a minute is answered once. In [the API spec](https://playertwo.plus/openapi.json) as `getGameAnalytics`, `getGameEvent`, `getGameFunnel` and `exportGameEvents`.
 
@@ -1147,7 +1320,7 @@ export function onMessage(room, player, type, data) {
 export function onOwned(room, player, owned) { room.send("owned", owned, { to: player.id }); }
 ```
 
-`room.save(player.id, data)` keeps what your game knows of a player on PlayerTwo’s servers, for good (up to 64 KB: their level, their gear, where they were): it comes back as `player.saved` when they join any of your game’s rooms or worlds, on any device. Players can’t write it; only your code can.
+`room.save(player.id, data)` keeps what your game knows of a player on PlayerTwo’s servers, for good (up to 64 KB: their level, their gear, where they were): it comes back as `player.saved` when they join any of your game’s rooms or worlds, on any device. Players can’t write it; only your code can. One player in two rooms at once (two tabs, two devices) is two saves on top of each other: [below](https://playertwo.plus/docs/sdk#rooms-saves), `room.save(id, data, { rev })` keeps a save only when no other room saved them since.
 
 Hits judged as the shooter saw them
 
@@ -1168,6 +1341,34 @@ Each page draws the others a moment in the past, so a shot that hits on the shoo
 A room opens near its first player, so when your code decides hits, the player nearest it has the edge. Every room now moves itself ([below](https://playertwo.plus/docs/sdk#rooms-where)); call `room.between()` as a match starts to have it look at once rather than when every page has reported: when its players are far apart (Bangkok and Toronto, say), the room is opened again in the region nearest the furthest of them and every page moves there by itself in about a second (“reconnecting”, “reconnected”, then “moved”). Your code starts again there as after a restart, with `room.data` and the shared state: `onCreate` doesn’t run again, and what lives only in your module’s own variables doesn’t come along. Players near each other stay where they are. With one player in the room (from rooms r30), `room.between()` moves it toward them when it is far from them (a lone player left in a room another player opened, say); by itself a room moves only between two or more, since a move is a reconnect: call it when that doesn’t hurt, between points or in a menu. The room it opens measures every player’s round trip there (`player.ping`) and goes back where it was, once, when the furthest of them isn’t at least 10 ms faster than before; after that it doesn’t move by itself again. To choose yourself, name a region: `room.between({ region: "apac" })` (not checked or undone). `room.where` says where your room is: `colo`, the Cloudflare data centre it runs in (`"FRA"`, `"SIN"`; `null` for its first moment), `region`, the one it was opened in (`null`: near its first player), and `moved`, its last move: `{ from, at, before, back }`, where it came from, when, the worst round trip there in ms, and whether this was a move back.
 
 The file is private: PlayerTwo takes it out of your build as the build goes live and never serves it to players. Each build’s code is its own sandbox, so a new build’s code starts with new rooms and never touches the rooms of the one before; what your code throws shows in your studio. On localhost a page that serves `/room.js` gets a scripted room too: the first tab runs it, and when that tab closes the next one carries on with its `room.data` (one that can’t be copied between tabs, with functions in it, starts again).
+
+### Saves two rooms make
+
+room.js: keep a save only if no other room saved the player since
+
+```
+export function onMessage(room, player, type, data) {
+  if (type !== "loot") return;
+  const kept = { ...player.saved, coins: (player.saved?.coins ?? 0) + data.coins };
+  room.save(player.id, kept, { rev: player.savedRev });   // false: not their rev here (a refusal heard already)
+}
+export function onStale(room, player, tried) {             // another room saved them first
+  room.log("kept now:", player.saved, "rev", player.savedRev, "we wanted:", tried);
+  room.save(player.id, merge(player.saved, tried), { rev: player.savedRev });
+}
+```
+
+A player can be in two of your rooms at once: two tabs, a phone and a computer, a world and a match. Each room’s code saves what it knows of them, and the last save wins, so coins earned in one room can be undone by an older save from the other. From rooms r33 (2026-12-14), each player has `player.savedRev`: the rev of what is kept of them, one more at every save from any of your rooms (0 when nothing is kept yet). Give it back as `room.save(player.id, data, { rev: player.savedRev })` and the save is kept only while it is still their rev:
+
+- **Refused at once** (`room.save` answers `false`) when the rev you give isn’t their `player.savedRev` in this room: a refusal heard already, or a rev kept from before.
+- **Refused on PlayerTwo’s servers** when another room saved them since: the save is checked and kept in one step, so two rooms never both pass on the same rev. Your code is told with `onStale(room, player, tried)`: `player.saved` and `player.savedRev` are what is kept now, `tried` what you wanted kept. Merge, and save again with the new rev. Saves with a rev your code made after the refused one, before it heard, are let go too (they were made on top of it). Without `onStale` the refusal shows in your studio’s room errors.
+- **Kept**: `player.savedRev` is one more, at once, so the next save gives that. A save without a rev is kept as ever, and still moves the rev, so a room that doesn’t check (an older build’s, an older runtime’s) still refuses the next checked save of a room that does.
+- **Read each time they take a seat.** From r33, `player.saved` and `player.savedRev` are read again whenever a player takes their seat in a room: joining, a page coming back after a drop, a second page taking over. Before, a page back kept the room’s copy from when it first came, and could save on top of a newer one.
+- **A player who left.** A save with a rev for a player no longer in the room is checked all the same; a refusal then shows in your room errors only (there is no player to hand to `onStale`).
+- **A rev is a whole number**, 0 or more, or `null` (no check). Anything else throws.
+- **Worlds.** The worlds run their own copy of the rooms’ code, deployed apart. Until it is deployed again with r33, a world’s `player.savedRev` is `undefined` and a save there ignores `{ rev }`: it is kept unchecked, the last one winning, as before. Check `typeof player.savedRev === "number"` before you count on a check.
+- **Until PlayerTwo’s records keep revs.** A game’s saves are kept by one service its rooms and worlds share, which starts keeping revs when it is next deployed. Until then `player.savedRev` is `null` in r33 rooms, saves without a rev are kept as before, and a save with a number for a rev throws, since it couldn’t be checked (never kept unchecked). Write `{ rev: player.savedRev }` and your code works either way: a `null` rev is no check.
+- On localhost the stand-in keeps each player’s rev in the tab that runs your code: there is only that one room, so only your code’s own older rev is refused, and `onStale` never runs.
 
 ### Outside data in a room
 
@@ -1372,6 +1573,26 @@ const room = await p2.rooms.join({ mode: "ranked", size: 4, skill: true });
 
 Your code says how a match ended and every player’s rating moves by it (Elo, every two players compared by their places; a new player’s moves faster), kept with the game for good, as `player.rating` in your code and `rating` on each of `room.players`. Ratings are kept by mode: a player’s `"ranked-1v1"` rating and their `"ranked-3v3"` one are apart, and the room’s mode is the one `room.result` moves and `skill` matches by. A player’s first rated match in a mode starts from the rating they had in the game before (1500 if none), counted as new, so it finds its level in a few matches. In a team match, give the places by team: `room.result([winners, losers])`, each a list of ids. With `{ skill: true }` a player is seated in the room whose players are rated nearest them, near them first, and in one a world apart in skill only when there is no other. `room.open(false)` keeps a match under way out of matching (and refuses a seat by its id, `not-open`); `room.open(true)` lets it fill its empty places first.
 
+### How a room was made
+
+room.js
+
+```
+export function onTick(room, dt) {
+  if (!matchOver()) return;
+  room.result(places);                              // rated only when room.made is "match"
+  if (room.made !== "match" || room.mode !== "ranked-1v1" || room.size !== 2) return;
+  for (const p of winners) room.score(p.id, "ranked-1v1", p.rating);   // a ranked board, from matched rooms only
+}
+```
+
+Your `room.js` is told how its room was made, so a page can’t pass a room it made itself off as a match: `room.made` is `"match"` (the lobby matched its players: `p2.rooms.join`, and a party’s match `together`), `"create"` (`p2.rooms.create`: a code’s room, which seats whoever has the code), `"party"` (`p2.rooms.party`: a party’s own room) or `"world"`. `room.mode` and `room.size` are the mode and size it was opened with, which a page chose: a party’s own room is mode `"party"` with at least 8 seats, a world mode `"world"`.
+
+- **Ratings come from matches only.** `room.result` in a room made by `rooms.create` or `rooms.party` moves no rating (your studio’s room errors say so, once a room): one player could otherwise open a code’s room in a ranked mode and bring in a second account of their own by its code, as often as they like.
+- **Trusted scores and server trophies are yours to give.** `room.score` and `room.trophy` work in any room (a trophy for a friendly match is fine); for a ranked board or a ranked trophy, give them only when `room.made` is `"match"`, and check the mode and size are the ranked ones you match players into.
+- **Teams.** A code’s room keeps the `teams` it was made with (its size split evenly, as a match’s). A party’s own room keeps them when they split its seats (its size, or 8 when smaller) evenly, else it has none (`room.teams` 1).
+- From rooms r32 (2026-12-13): every new room is on it; a room opened before keeps playing on its own runtime, where `room.made` is undefined and `room.result` rates as before.
+
 ### A ranked leaderboard, and trophies your server gives
 
 room.js
@@ -1484,6 +1705,41 @@ Voice goes from each player’s microphone to everyone else in voice in the room
 
 **PlayerTwo’s own voice:** a player can be in their party’s voice (in the chat’s Party panel) while they play your game: it’s PlayerTwo’s, on its page, not your room’s, and your game hears nothing of it. **Nobody is heard twice:** while a player reaches another through their party’s voice (both of them in it, the speaker’s microphone on there, the listener not deafened and not having turned them down to nothing there), your room’s voice of the one is silent to the other, on that player’s page only; the moment that stops (either leaves the party’s voice, mutes or deafens there, or on push-to-talk lets go of V), they’re heard in your room again, 300 ms later so the end of what they said isn’t doubled. You do nothing for this: they stay subscribed and in `room.voice.who`, `"speaking"` still says when they talk, as their party’s voice hears them (your name tags light up as ever), and your own `volume()` for them is kept for after. `room.voice.viaParty(id)` says whether it’s so for a player now (to show a party mark, or to explain a slider with no effect); PlayerTwo doesn’t tell your game who is in a party or its voice beyond that. The party’s voice is the party’s, whatever your teams: a party split across your teams still hears each other through it. On push-to-talk the player holds V to talk; your game’s frame has the keyboard, so the SDK in your page tells PlayerTwo when V goes down and up (not while they type in a field of yours). Your game gets the key as well, as ever: if V does something in your game, it happens as they talk.
 
+### Your game's own chat
+
+room.js: a chat that keeps blocked players apart, filters words and takes reports
+
+```
+export function onMessage(room, player, type, data) {
+  if (type === "chat") {
+    const { text, found } = room.clean(String(data).slice(0, 200));   // the words on PlayerTwo's list starred out
+    const to = room.players.filter((p) => !room.blocked(player.id, p.id)).map((p) => p.id);
+    room.send("chat", { from: player.id, text }, { to });
+    if (found) room.log("a word was starred out");
+  }
+  if (type === "report") room.report(data.player, { reason: data.reason, text: data.said, by: player.id });
+}
+// or from the page, by the player whose session it is:
+await p2.report(otherId, { reason: "harassment", text: whatTheySaid });
+```
+
+From rooms r33 (2026-12-14), your room code has three calls for a chat of your game’s own, and your page one:
+
+- **`room.blocked(a, b)`**: whether either of two players in the room blocked the other on PlayerTwo, the same rule its voice keeps ([above](https://playertwo.plus/docs/sdk#rooms-voice)): two players either of whom blocked the other never hear each other there, and you can keep their chat apart the same way. It never says which of them blocked; `false` for a bot, a player not in the room, and a player and themselves. When one blocks the other (or stops) while both are in the room, your next call already has it.
+- **`room.report(playerId, { reason, text, by })`**: a report of a player to PlayerTwo’s moderators, sent by the room. `playerId` is a player this room has had (one who left too); `by` the player in the room reporting them, or none for your code’s own (a filter that found something, say); `reason` a few words (up to 40 characters kept, `"other"` when none); `text` what they said, as your game has it (up to 500 characters kept). It answers `false` for a bot, a `by` who isn’t in the room, and a player reporting themselves; what PlayerTwo refuses (a player who never played your game, too many) shows in your studio’s room errors. 30 a room a minute.
+- **`p2.report(playerId, { reason, text })`**, in your page: the same report, by the signed-in player whose session it is, against another player of your game by their id for it. Resolves `{ reported: true }`; rejects with `guest` (a guest can’t report), `unknown-player`, `self` or `too-many`. On localhost it goes to the console.
+- **`room.clean(text)`**: `{ text, found }`, the text with the words on PlayerTwo’s list starred out where they stand (every character of them but spaces, so it keeps its length) and whether there were any. The list is moderate and English only: swearing and slurs, not phrases, names or links. It sees through letters swapped for numbers and signs (`5h1t`, `a$$`), accents and wide or look-alike letters, dots, dashes and stars inside a word, three or more letters spaced out (`f u c k`) and letters said many times; it counts whole words only (with their usual endings), bar a couple counted inside any word, so `class`, `Scunthorpe` and `cocktail` pass. Plain code in your room, no network: up to 4,096 characters a call (longer throws). It runs on PlayerTwo’s servers: on localhost the text comes back as it is, `found` false.
+
+**What a report carries.** PlayerTwo files it as a report of that player, with your game’s name and the words as your game gave them, how it came (your room code, or the page) and who reported (a player, or your code alone). A reporter files up to 20 reports a day, and a game up to 200 an hour, its room code’s and its pages’ together. Only players who have played your game on PlayerTwo can be reported, and only by players of it. PlayerTwo keeps the words with the report while it is open, and deletes them 90 days after it is closed (the report stays, without them), as its [privacy policy](https://playertwo.plus/privacy#kept) says.
+
+**Players who may be 13.** What PlayerTwo’s published rules already say, for a chat between players:
+
+- An account needs its player to be 13 or older (or the minimum age where they live, if it is higher), and a parent or guardian agrees to the terms for a player under 18 ([terms](https://playertwo.plus/terms#account)); PlayerTwo isn’t for children under 13 ([privacy policy](https://playertwo.plus/privacy#children)). So the players in your chat may be 13 to 17.
+- The content policy asks you to say who your game is for (everyone, or 13, 16 or 18 and up) and to label what it has, “talking with strangers online” among its labels; a game missing a label it needs can be labelled by PlayerTwo, or taken down ([content policy](https://playertwo.plus/policy#allowed)).
+- You promise your game holds nothing the content policy forbids ([developer terms](https://playertwo.plus/developer-terms)), and the policy forbids hate, harassment (threats, bullying, singling someone out, sharing someone’s private information), sexual content involving minors (never, in any form: removed at once, the account closed for good and reported to the authorities) and impersonation ([content policy](https://playertwo.plus/policy#prohibited)). `room.clean`, `room.blocked` and the reports are there to help you keep your chat within it.
+- Messages through a room are relayed as they are sent and never kept by PlayerTwo ([above](https://playertwo.plus/docs/sdk#rooms-talk)), but a room kept as a replay ([room.record](https://playertwo.plus/docs/sdk#rooms-watch)) keeps what it sent to everyone, chat too, for any player of your game to watch: send chat with `{ to }` (to its players by id), which a replay doesn’t keep, or don’t record a room with chat.
+- **Keeping your game’s chat** yourself (in `room.store` or on your own servers) is allowed (the owner, Dec 14, 2026). If you do: say so where your players see it (your game’s description, or a privacy policy of your own linked from it); keep it only to keep your chat safe (moderation, reports, appeals) and no longer than that needs, 90 days being PlayerTwo’s own measure; delete a player’s words when they ask; and never sell it, use it for ads or show it in public. PlayerTwo’s [privacy policy](https://playertwo.plus/privacy) covers only what PlayerTwo keeps: what your game keeps, you answer for, under the laws where your players live.
+
 ### Events
 
 _What room.on hears_
@@ -1508,6 +1764,21 @@ _What room.on hears_
 ### Releases
 
 Which pages share a room (from 2026-11-20, rooms r27): those whose rooms run the same room code. Every build whose `room.js` (or `room/` folder) is byte for byte the same meets the others, so a release that changes only your client doesn’t start an empty queue; a room that runs code is seated with pages of any such build, and its code is the build’s that opened it. If your pages talk to each other in a way your room code doesn’t (over the fast lane, say) and that changed, name your own version with `rooms.join({ mode, net: "4" })`: only pages naming the same `net` meet. A relay room (no room code) meets only its own build, unless its pages name a `net`; then every build naming it meets. Matches running when you push play on until they end. A page on a build that isn’t the live one and can’t meet the live one’s players (its room code differs; a relay build without a `net`) is refused a public match with `old-build`, and PlayerTwo’s Player offers the player a reload; a code’s room, a party’s, a world, a test session and a tester’s build aren’t refused. A page that asks for a seat on a build PlayerTwo no longer keeps is told to reload the same way.
+
+room.js: builds that say the same roomVersion meet
+
+```
+export const roomVersion = "7";   // change it when your pages and your room code stop understanding each other
+```
+
+**A version of your own for your room code** (from rooms r33, 2026-12-14). Byte for byte is strict: a fix to a log line in `room.js` splits your players into two queues. Say `export const roomVersion = "7";` in your `room.js` and every build whose room code says the same `roomVersion` meets the others, whatever else changed in it, as the same code did before:
+
+- **What “the same room code” means now.** Two builds’ pages share rooms when their room code is byte for byte the same (as before), or when both say the same `roomVersion`, with the same `net` when their pages name one. A build that says none matches by its code alone, exactly as before r33. In a match, a code’s room, a party’s room, watching, `rooms.live({ joinable: true })` and the `old-build` refusal of a page on an older build alike; `other-build` comes only when the two say different versions (or neither says one and the code differs).
+- **A room runs the code of the build that opened it.** A page of a newer build seated in a room an older build opened plays against the older code, for as long as that room is open, and the other way round. So every page of one `roomVersion` must understand every message that version’s room code sends, and every room code of it what every such page sends.
+- **Changing it splits the pool on purpose.** Give a new `roomVersion` when a change of messages, state keys or rules means old and new can’t play together: from then the new build’s pages meet only each other. Rooms opened before play on until they end.
+- **How PlayerTwo reads it.** From the file, as your build goes live, never by running it: `export const roomVersion = "7";` (or `let`, `var`) starting a line of `room.js` (in a `room/` folder, of `room/room.js` itself), or a bundler’s top-level `var v = "7";` with `export { v as roomVersion }`. A plain string of 1 to 32 letters, digits, dots, dashes or underscores. Anything else (worked out, from another module, inside `defineRoom`, said twice two ways) isn’t read, and the build matches by its code alone; as a room starts, your code says its own `roomVersion` and your studio’s room errors say so when it differs from what was read. Builds that went live before r33 are read the first time a seat is asked for them.
+- **Not worlds.** A world plays the live build, as ever: `roomVersion` changes nothing there. Relay rooms (no room code) have no `roomVersion`: they meet by build, or by `net`.
+- **Rooms on older runtimes.** A room opened before r33 (until it ends) and a lobby of an older runtime still match by the code’s hash alone: a page of another build with the same `roomVersion` is refused `other-build` by a code’s room opened on r32 or before.
 
 **Nobody else came.** `rooms.join({ mode, alone: 60000 })`: the room says `"alone"` once (`room.on("alone", ({ ms }) => ...)`) if no other player has come within that many milliseconds (1,000 to 600,000), so your game can say so and offer its bots, another mode or playing offline, while the room stays open for anyone who comes. PlayerTwo also keeps, with the player’s visit, how each public match went (joined, how long until another player came, how long it lasted) and the connection once a minute, for its own and your studio’s view of online play; your game sends nothing for it.
 
@@ -1545,7 +1816,10 @@ _A room's limits_
 | A room | closes a minute after its last player leaves, or after 6 hours; a world never |
 | Seats | 30 a minute a session; 500 rooms open at once a game |
 | room.js | 1 MB, or a room/ folder of 10 MB with .wasm; 250 ms of CPU a call (a tick, a message), told as a slow call over 60 ms (from r27 each one counted: your rooms' numbers say how many a minute and the longest); 1 to 60 ticks a second; no network |
-| room.save | 64 KB a player, kept for good |
+| room.save | 64 KB a player, kept for good; with { rev } (r33), kept only while it is the player's savedRev |
+| room.clean | 4,096 characters a call (r33) |
+| room.report, p2.report | reason 40 characters, text 500 (longer cut); 30 a room a minute; 20 a reporter a day, 200 a game an hour (r33) |
+| roomVersion | 1 to 32 letters, digits, dots, dashes or underscores, a plain string in room.js (r33) |
 | room.objects | 1,000 a room, 32 names for their values |
 | Voice | 24 in voice a room |
 | Watching | 64 a room |
@@ -1561,7 +1835,7 @@ _Why a seat is refused (the error's code)_
 | `no-such-room` | The room asked for by its id or code has closed, or never was. |
 | `full` | Every seat in the room is taken (or, to watch, 64 watch it already). |
 | `not-open` | Its code closed it to matching (room.open(false)): no one new by its id. |
-| `other-build` | The room is for another version of the game. |
+| `other-build` | The room is for another version of the game: its room code differs, and (from r33) the two don't say the same roomVersion. |
 | `not-in-party` | It is a party's own room, and the player isn't in that party. |
 | `no-party` | party or together, and the player isn't in a party. |
 | `party-too-big` | together, and the party has more members than a team (or the match) has seats. |
@@ -1775,7 +2049,7 @@ if (paid.ok) say("#" + paid.charge.number + " of Season 1");
 
 ### PlayerTwo's step
 
-When your game calls `p2.store.buy` or `p2.store.pay`, its frame steps back to one side, dimmed, and PlayerTwo’s card stands beside it. It shows PlayerTwo, your game’s name and what kind of purchase it is; its picture, when it has one; the name and line about it; its price; and the player’s balance now and after. The player holds **Hold to buy** for under a second (a tap never buys; Enter does too), or presses **Not now** (or Escape). On a phone the card sits at the foot of the screen. A test session’s card says “A test buy · nothing is paid”. When their PlayerTwo Balance is too low, the card opens adding money right there: PayPal or a card first, stablecoins beside it. Once PayPal’s money is in, they hold to buy; money sent as stablecoins goes on by itself. Anything that stops the payment itself (payments paused on PlayerTwo, the player’s balance not ready) is said on the card; when they close it, your game hears `cancelled`.
+When your game calls `p2.store.buy` or `p2.store.pay`, its frame steps back to one side, dimmed, and PlayerTwo’s card stands beside it. It shows PlayerTwo, your game’s name and what kind of purchase it is; its picture, when it has one; the name and line about it; its price; and the player’s balance now and after. The player holds **Hold to buy** for under a second (a tap never buys; Enter does too), or presses **Not now** (or Escape, or presses outside the card: that counts once the card has been up 1.3 s, 3 s while it is adding money, so a click meant for your game as the card opens doesn’t close it; never once a payment is under way on it; and while they’re typing in PayPal’s card form, the first press outside only puts the field, and a phone’s keyboard, away). On a phone the card sits at the foot of the screen. A test session’s card says “A test buy · nothing is paid”. When their PlayerTwo Balance is too low, the card opens adding money right there: PayPal or a card. Once PayPal’s money is in, they hold to buy. Anything that stops the payment itself (payments paused on PlayerTwo, the player’s balance not ready) is said on the card; when they close it, your game hears `cancelled`.
 
 - While the card is open, your game gets no clicks or touches but keeps running. Pause it, or sell only where nothing happens (between rounds, in a menu).
 - One card at a time: a second `buy` or `pay` meanwhile rejects `busy`.
@@ -1801,7 +2075,7 @@ for (const b of bought) give(b.product.key);  // each purchase, as buy() answers
 - **Try-on**: `p2.store.onTryOn(fn)` before you open it, and while it shows, `fn(product)` hears each product the player chooses (`key`, `kind`, `name`, `about`, `picture`, `price`, `qty`, `contents`, `owned`), and `fn(null)` when the look ends (another tab, chosen again, the screen closed), before `open` resolves. One function at a time (`onTryOn(null)`, or the function it returns, stops it). Show it however suits your game, and put back what they wear when you hear null. Your game gets no clicks or touches meanwhile but keeps running; don’t pause it if you try products on.
 - **Closing** (the cross, Escape, or a press beside it) resolves `open()` with `{ ok: true, bought: [...] }`, each purchase made there as `buy()` answers one (none: `[]`). As with `buy`, PlayerTwo’s record is the truth: read `p2.store.owned()` when your game starts.
 - **Opening on something**: `open({ kind: "skin" })` on a kind’s tab; `open({ key })` with a product chosen (and tried on at once).
-- It’s one of PlayerTwo’s sheets: another `buy`, `pay` or `open` meanwhile rejects `busy`. It rejects `no-game` for a player who may not buy in your game, `no-store` outside PlayerTwo’s player on the web (the app on a computer included), `guest` and `offline`. Your promise waits up to an hour. On localhost the stand-in shows nothing and answers `{ ok: true, bought: [] }` at once.
+- It’s one of PlayerTwo’s sheets: another `buy`, `pay` or `open` meanwhile rejects `busy`. It rejects `no-game` for a player who may not buy in your game, `no-store` outside PlayerTwo’s player on the web and the PlayerTwo app on a computer (where it opens in the app’s own window: [Selling in a native game](https://playertwo.plus/docs/sdk#desktop-store)), `guest` and `offline`. Your promise waits up to an hour. On localhost the stand-in shows nothing and answers `{ ok: true, bought: [] }` at once.
 - On a phone your game sits above and the screen below it. Its words are PlayerTwo’s, in English.
 - Each time it opens counts as a list read in your store’s analytics, and each Buy as an ask, as your own shop’s would.
 
@@ -1954,7 +2228,7 @@ A test purchase has `"test": true`, `"amount": 0` and no payment: leave it out o
 
 ### Guests: asking one to sign up
 
-A guest plays without a PlayerTwo account: on PlayerTwo in Instagram’s browser (a free game, or a paid game’s demo, for 10 minutes a game), or in a card on X. `p2.guest` is `true` for one. Nothing is sold to a guest, so a guest’s store calls reject `guest`. Ask them to sign up instead, at the moment it means something to them:
+A guest plays without a PlayerTwo account: on PlayerTwo in any browser, from Dec 13, 2026 (a free game, or a paid game’s demo, for 10 minutes in all, every game together (30 from Dec 13 to 14; a demo is at least 15 minutes, so a guest’s ends at those 10); while PlayerTwo’s guest play is switched off, only in Instagram’s browser, 10 minutes a game), or in a card on X. PlayerTwo’s card asks a guest to sign up once they have something to keep: see [Keep it](https://playertwo.plus/docs/sdk#call-guest-keep). `p2.guest` is `true` for one. Nothing is sold to a guest, so a guest’s store calls reject `guest`. Ask them to sign up instead, at the moment it means something to them:
 
 A guest presses Buy in your shop
 
@@ -1982,7 +2256,7 @@ async function buyGold() {
 - Players pay from their PlayerTwo balance, in USDC on Base; PlayerTwo pays the network fees. It’s paid out with your game’s sales: claim it in your studio. Your studio shows what each product sold and made, and your charges paid and what they made.
 - In-game purchases aren’t refunded. A payment that lands on something the player already has (a skin bought twice at once) or on a charge you withdrew goes straight back to their balance.
 - Nothing is sold to a guest: every store call rejects `guest` in a card on X and in Instagram’s browser. Ask them to sign up first ([p2.signUp](https://playertwo.plus/docs/sdk#sign-up)).
-- On a computer, in the PlayerTwo app, buying isn’t there yet: `buy` and `pay` reject `no-store`. Your server can still read what a player has and use up their consumables.
+- On a computer, a game the PlayerTwo app starts sells the same way: PlayerTwo’s sheet opens in the app’s own window, and nothing is sold offline ([Selling in a native game](https://playertwo.plus/docs/sdk#desktop-store)).
 
 ### Refusals
 
@@ -1990,7 +2264,7 @@ _Codes the store's calls reject with_
 
 | Code | Status | From | What it means |
 | --- | --- | --- | --- |
-| `no-store` | 409 | buy, pay | Not in PlayerTwo's player on the web (the app on a computer, or a page without PlayerTwo). |
+| `no-store` | 409 | buy, pay, open | Nowhere to sell: a page without PlayerTwo. PlayerTwo's player on the web and the PlayerTwo app on a computer both sell (#desktop-store). |
 | `busy` | 409 | buy, pay | PlayerTwo's card is open already. |
 | `guest` | 403 · 409 | every call; your server's charge or use | A guest (a card on X, or Instagram’s browser): nothing is sold to them. Ask them to sign up (p2.signUp). Your server asking what a guest has, or has paid for, hears none. |
 | `no-game` | 409 | buy, pay, a charge | The player may not buy in the game: they don't own it, it isn't free, and they aren't in a free period (#store-access). Said for this alone. |
@@ -2055,7 +2329,7 @@ Each time the app starts a game it asks for a launch ticket: a JWT signed RS256 
 
 ### Copy protection, and offline copies in a browser
 
-The level you set in your studio (Ship › Downloads, The PlayerTwo app) covers your web build too: whether its owners may keep it in their browser to play with no connection ([Hosting, Offline copies](https://playertwo.plus/docs/hosting#offline)).
+The level you set in your studio (Ship › Downloads, The PlayerTwo app) covers your web build too: whether its owners may keep it in their browser to play with no connection ([Hosting, Offline copies](https://playertwo.plus/docs/hosting#offline)). An agent sets it with your studio’s agent key: `PUT /api/v1/agent/games/<slug>/desktop` with `{ protection: "none" | "launcher" | "ticket", saves? }` (`saves`, the folders the app keeps in the cloud, replaces them all), and `GET` on the same address reads both.
 
 _What each level allows_
 
@@ -2065,9 +2339,83 @@ _What each level allows_
 | Launcher (the default) | The app hands the game a launch ticket; the game may check it or ignore it. | Yes, under the same 14-day licence: as a ticket lets the app start a game offline for two weeks. |
 | Ticket required | The helpers won't start the game without a valid ticket; players go online once every 14 days. | No: you asked that it start only from the PlayerTwo app, and a browser isn't that. Its downloads still play offline in the app. |
 
-### Checking tickets in your engine
+### Selling in a native game
 
-The helpers for Unity (C#), Godot (GDScript) and plain HTTP come with the PlayerTwo app; this part will show how to use them.
+A game the PlayerTwo app starts sells inside itself as a web game does, with the same products, charges, rules and receipts ([In-game purchases](https://playertwo.plus/docs/sdk#purchases)), through three calls of the app’s bridge: `store.buy` with a product’s key, `store.pay` with a charge’s id, and `store.open` for PlayerTwo’s [shop screen](https://playertwo.plus/docs/sdk#store-shop) (`{ kind, key }`, both optional). The app shows PlayerTwo’s own sheet in its own window, over your game: the price and the player’s Balance; they hold to buy, or say not now. Your game never sees a card, a price form or their sign-in.
+
+Unity, Godot, Unreal
+
+```
+var r = await PlayerTwo.Buy("gold-pack");          // Unity
+var r = await PlayerTwo.buy("gold-pack")           # Godot
+P2->Buy(TEXT("gold-pack")).Next([](FPlayerTwoAnswer A) { if (A.IsBought()) Give(A); });   // Unreal
+
+// bought:   { ok: true, receipt, exp, product: { key, kind, n }, count?, test }   (a charge: charge: { id, name, ref, number }, amount)
+// not now:  { ok: false, reason: "cancelled" }
+// the shop: { ok: true, bought: [ ... ] }   as the player closes it
+```
+
+- **It answers as the sheet closes**, up to 15 minutes later (adding money to their Balance first takes a while). The helpers wait 16 minutes for these three calls (20 seconds for any other), off your game’s main thread, so it keeps running and drawing meanwhile: pause play yourself if it matters.
+- **Refusals** come before any sheet, as PlayerTwo’s status with `{ error, code }`: `busy` (a sheet is open already), `no-game`, `unknown-product`, `owned`, `pack-owned`, `owns-piece`, `bought-before`, `not-yet`, and for `pay` also `unknown-charge`, `expired` and `withdrawn`, each as on the web ([Refusals](https://playertwo.plus/docs/sdk#store-errors)). Go by the code.
+- **Nothing is sold offline**: with no connection the three answer 503 `{ code: "offline" }`, no sheet opens, and nothing is queued.
+- **Full screen**: the sheet is a window of the app’s in front of everything, over a Mac game in full screen in its own space too. On Windows nothing shows over a game in exclusive full screen, so Windows takes the game out of it while the sheet shows: use borderless full screen, or leave exclusive full screen before the call. One signed out in the app while playing is refused `signed-out` (401).
+- **Receipts** are the web’s: your server checks one with PlayerTwo’s keys or with `POST /api/v1/sdk/server/store/receipt` ([Receipts](https://playertwo.plus/docs/sdk#store-receipts)), and the [purchase webhook](https://playertwo.plus/docs/sdk#store-webhook) hears every purchase. A test purchase says `test: true` and pays nothing.
+- PlayerTwo’s record is the truth: read `store.owned` when your game starts, for a purchase whose answer it never got (it closed while the sheet was open).
+- The store’s other calls are there too, answered as on the web: `store.list`, `store.owned`, `store.access`, `store.deal`, `store.sold`, `addons.list` and `addons.has`. Every call, shape and code: [the helpers’ README](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/engines/desktop/README.md).
+
+### Unity, Godot and Unreal
+
+The app’s helpers make the bridge and the ticket a line each: **Unity** (`PlayerTwo.cs`, 2021.3 or later), **Godot 4** (`player_two.gd`, an autoload) and **Unreal Engine 5.3 or later** (the `PlayerTwo` plugin: a game instance subsystem for C++, and PlayerTwo nodes for Blueprints). Each reads what the app started the game with, checks its launch ticket offline against PlayerTwo’s keys (built in, and fetched again when a new one is published), has protected mode for a game set to Ticket required (“Open PlayerTwo to play”, then it quits), and makes every call of the bridge, selling included, without holding up the game. Any other engine speaks the bridge’s plain HTTP. The files and how to put each in: [the helpers’ README](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/engines/desktop/README.md) on GitHub.
+
+Unity
+
+```
+if (!await PlayerTwo.RequireTicket()) return;     // only for "Ticket required"
+var me = await PlayerTwo.Me();                    // { player: { id, handle, name, ... }, game }
+await PlayerTwo.UnlockTrophy("first-light");      // the app shows the toast
+```
+
+Godot
+
+```
+if not await PlayerTwo.require_ticket():   # only for "Ticket required"
+	return
+var me = await PlayerTwo.me()
+await PlayerTwo.unlock_trophy("first-light")
+```
+
+Unreal (C++; in Blueprints, the PlayerTwo nodes)
+
+```
+UPlayerTwoSubsystem* P2 = GetGameInstance()->GetSubsystem<UPlayerTwoSubsystem>();
+P2->Me().Next([](FPlayerTwoAnswer A) { UE_LOG(LogTemp, Log, TEXT("%s"), *A.GetString(TEXT("player.handle"))); });
+P2->UnlockTrophy(TEXT("first-light"));
+```
+
+- Offline, a change answers `{ queued: true }` and goes up with the game’s next online session; a read answers what was last kept, with `offline: true`.
+- The Unreal plugin goes in your project’s `Plugins` folder; set your game’s address in Project Settings, Plugins, PlayerTwo. It’s new: build it in your engine version before you rely on it.
+
+### Games made with web tech
+
+A web game that ships as a program of its own (Electron, NW.js, Tauri) keeps this SDK in its page, rooms included: its desktop players and its web players meet in the same matches. The page reaches PlayerTwo through the game’s own process, which calls the app’s bridge; for Electron, `playertwo.cjs` and its preload do it ([the helpers’ README](https://github.com/TheDudeCommits/playertwo-sdk/blob/main/engines/desktop/README.md), Games made with web tech).
+
+Electron, the main process
+
+```
+const p2 = require("./playertwo.cjs");
+p2.game = "my-game";
+app.whenReady().then(async () => {
+  if (!(await p2.requireTicket())) return;   // only for "Ticket required"
+  p2.answer(ipcMain);                        // the page's calls, sent on to the app
+  new BrowserWindow({ webPreferences: { preload: p2.preload } }).loadFile("game/index.html");
+});
+// the page loads v1.js as on the web: p2.app is "desktop", p2.player the app's player
+```
+
+- **Rooms** work as on the web: the seat comes through the app, and the page opens the room itself. They are for games hosted on PlayerTwo, so the game needs its web build here (a desktop-only game is refused, 409 `rooms-hosted-only`). The room code that runs is the live web build’s: ship the desktop build and the web build together when their messages change.
+- Rooms, `identity` and `calls.run` need the app online: they are never answered from what was kept, and offline they reject `offline`.
+- Another wrapper sets `window.P2_BRIDGE` before the SDK loads, to a function `(method, args)` that resolves `{ status, body }`: the bridge’s answer to the call, made from the game’s own process.
+- Started any other way (a DRM-free copy run from its folder), the page has no `P2_BRIDGE` and the SDK says it isn’t on PlayerTwo (`PlayerTwo.env` is `"disabled"`): keep the game playable without it.
 
 ## The requests underneath
 

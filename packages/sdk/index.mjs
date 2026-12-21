@@ -55,4 +55,14 @@ export function transfer(options) {
   return load().then((PlayerTwo) => PlayerTwo.transfer(options));
 }
 
-export default { init, load, transfer, SDK_URL, SDK_URLS };
+/** PlayerTwo.on("ready", fn): fn(p2) once PlayerTwo is found after init gave up (in a frame of PlayerTwo's, the SDK
+    goes on asking in the background). Says how to stop listening, before the SDK has loaded too. */
+export function on(type, fn) {
+  if (type !== "ready") throw refused("bad-handler", 'PlayerTwo.on takes "ready".');
+  if (typeof fn !== "function") throw refused("bad-handler", 'PlayerTwo.on("ready", fn) takes a function.');
+  let off = null, gone = false;
+  load().then((PlayerTwo) => { if (!gone && typeof PlayerTwo.on === "function") off = PlayerTwo.on(type, fn); }, () => { /* no SDK: nothing to hear */ });
+  return () => { gone = true; if (off) off(); };
+}
+
+export default { init, load, transfer, on, SDK_URL, SDK_URLS };

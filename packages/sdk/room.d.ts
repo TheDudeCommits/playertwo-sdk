@@ -30,8 +30,13 @@ export interface Player {
   handle: string;
   name: string;
   level: number;
-  /** What the game kept of them with room.save (in any of its rooms, any time before), or null. */
+  /** What the game kept of them with room.save (in any of its rooms, any time before), or null. From r33, read again
+      each time they take a seat (a page back, a second page), so a save another room made meanwhile is in it. */
   saved: Json | null;
+  /** (r33) The rev of what is kept of them: one more at every save from any room (0 for nothing kept yet). Give it
+      back as room.save(id, data, { rev }) to keep a save only while no other room saved them since. null while
+      PlayerTwo's records keep no rev yet: then saves go unchecked, and a save with a number for a rev throws. */
+  savedRev: number | null;
   /** Their rating in this room's mode (room.result moves it; 1v1 and 3v3 apart; a new mode starts from their game
       rating, or 1500). */
   rating?: number;
@@ -105,13 +110,22 @@ export interface Room<D extends object = Record<string, any>> {
   confirm(id: string, state: Json): void;
   /** A match's outcome, best first (each place an id, or a list of those level), or ids by score: every player's rating
       moves by it (Elo, every two compared), as player.rating, and players are matched by it ({ skill: true }). Bots
-      are left out (r31): the players between them keep their order. */
+      are left out (r31): the players between them keep their order. Only a matched room is rated (r32: room.made
+      "match"): in a room made by rooms.create or rooms.party it moves no rating, and the studio is told once. */
   result(places: (string | string[])[] | Record<string, number>): void;
   /** Closed to matching while a match is under way (false: a seat by the room's id is refused too, not-open), and open
       again so its empty places are filled (true). */
   open(on?: boolean): void;
   /** How many teams the room has (1: none). */
   readonly teams: number;
+  /** How the room was made (rooms r32): "match" (the lobby matched its players: rooms.join, a party's match together),
+      "create" (rooms.create: a code's room, which seats whoever has the code), "party" (rooms.party: a party's own
+      room) or "world". Only a "match" is rated by result(); give trusted scores and ranked trophies by it. */
+  readonly made: "match" | "create" | "party" | "world";
+  /** The mode the room was opened with, as the page asked for it ("party" for a party's own room, "world" for a world). */
+  readonly mode: string;
+  /** Its seats, as it was opened with them (a party's own room: at least 8). */
+  readonly size: number;
   /** Move a player to a team (1 to room.teams): every page hears "team". False when there is no such player or team. */
   team(id: string, team: number): boolean;
   /** A trusted score for a player on one of the game's leaderboards (kept if it is their best), as the game's own server
@@ -162,8 +176,25 @@ export interface Room<D extends object = Record<string, any>> {
     keys(prefix?: string, limit?: number): string[];
   };
   /** Keep what the game knows of a player on PlayerTwo's servers, for good (up to 64 KB): their player.saved in any
-      of the game's rooms and worlds from then on. null forgets it. False for a bot, which keeps nothing (r31). */
-  save(id: string, data: Json | null): boolean;
+      of the game's rooms and worlds from then on. null forgets it. False for a bot, which keeps nothing (r31).
+      (r33) `{ rev }`, the player's savedRev as you last had it: kept only if no other room saved them since. False at
+      once when it isn't their savedRev here; else a save another room made first refuses it on PlayerTwo's servers,
+      player.saved and player.savedRev become what is kept, and onStale says so. Without a rev, the last save wins. */
+  save(id: string, data: Json | null, options?: { rev?: number | null }): boolean;
+  /** (r33) Whether either of two players here blocked the other on PlayerTwo: keep their chat apart. Never says which
+      of them did; false for a bot, for one not in the room, and for a player and themselves. Changes at once when one
+      of them blocks the other, or stops. */
+  blocked(a: string, b: string): boolean;
+  /** (r33) Reports a player (one this room has had) to PlayerTwo's moderators: `reason` (up to 40 characters kept),
+      `text`, what they said (up to 500), and `by`, the player in the room reporting them (none: your room code reports
+      them itself). False for a bot, a `by` who isn't here, and a player reporting themselves; what PlayerTwo refuses
+      shows in your studio's room errors. 30 a room a minute; 20 a reporter a day and 200 a game an hour. */
+  report(id: string, options?: { reason?: string; text?: string; by?: string | null }): boolean;
+  /** (r33) The text with the words on PlayerTwo's list starred out where they stand (all but spaces, so it keeps its
+      length), and whether there were any. English only, moderate (swearing and slurs), seen through letter-for-number
+      swaps, accents, look-alike letters, spaced or dotted letters and repeats; whole words, so "class" and "Scunthorpe"
+      pass. No network. Up to 4,096 characters (longer throws). On localhost the text comes back as it is. */
+  clean(text: string): { text: string; found: boolean };
   /** The room's clock (ms), the same as the pages' room.now(). */
   now(): number;
   /** To the room's log, in your studio. */
@@ -196,6 +227,13 @@ export interface RoomScript<D extends object = Record<string, any>> {
   onTick?(room: Room<D>, dt: number, inputs: Record<string, any>): void;
   /** (r29) What a player owns changed while they're here: they bought something in the game. */
   onOwned?(room: Room<D>, player: Player, owned: Owned | null): void;
+  /** (r33) A room.save(id, data, { rev }) of theirs was refused: another room saved them since. player.saved and
+      player.savedRev are what is kept now; `tried`, what you wanted kept. Merge and save again with the new rev. */
+  onStale?(room: Room<D>, player: Player, tried: Json | null): void;
+  /** (r33) Builds whose room.js says the same roomVersion are matched together, whatever else changed in their code
+      (1 to 32 letters, digits, dots, dashes or underscores, a plain string: PlayerTwo reads it from the file). Each
+      room runs the code of the build that opened it, so every page of one roomVersion must understand its messages. */
+  roomVersion?: string;
 }
 
 /** Types every hook at once: answers `script` as it is. */

@@ -1,0 +1,24 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0.0",
+	"FriendlyName": "PlayerTwo",
+	"Description": "PlayerTwo for games the PlayerTwo app starts: who is playing and the launch ticket, trophies, stats, leaderboards, cloud saves, presence, and selling inside the game on PlayerTwo's own sheet, through the app's local bridge. Unreal Engine 5.3 or later.",
+	"Category": "Online",
+	"CreatedBy": "PlayerTwo",
+	"CreatedByURL": "https://playertwo.plus",
+	"DocsURL": "https://playertwo.plus/docs/sdk#launcher",
+	"MarketplaceURL": "",
+	"SupportURL": "https://playertwo.plus/docs/sdk#launcher",
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "PlayerTwo",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

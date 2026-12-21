@@ -1,5 +1,5 @@
 /**
- * Types for PlayerTwo's game SDK, https://playertwo.plus/sdk/v1.js (its source: public/sdk/v1.js in PlayerTwo's code;
+ * Types for PlayerTwo's game SDK, https://playertwo.plus/sdk/v1.js (its source: src/sdk/v1.js in PlayerTwo's code;
  * keep these in step with its part 4, "the helpers the game uses", and part 4b, "rooms"). Docs: https://playertwo.plus/docs/sdk
  *
  *   import { init } from "playertwo-sdk";      // or the global PlayerTwo, from the script tag
@@ -25,6 +25,41 @@ export interface P2Error extends Error {
   /** A save refused for its version: the version there now. */
   version?: number;
   [extra: string]: unknown;
+}
+
+/** Another player, as friends' calls tell of them: `id` is theirs for your game, or null if they haven't played it or
+    keep their activity private (name them by `handle` then). */
+export interface GameFriend {
+  id: string | null;
+  handle: string;
+  name: string;
+  picture: string | null;
+}
+
+export interface FriendRequest extends GameFriend {
+  /** When they asked (ms). */
+  at: number;
+}
+
+export type FriendStatus = "none" | "friends" | "sent" | "received" | "unavailable";
+
+/** (2026-12-19) Friend requests inside your game (docs: /docs/sdk#friends). Name a player by their id for your game (a
+    p2.scores.list row's player.id, a room player's id) or their handle. add, accept and decline need a press of the
+    player's: call them within a second of their click, tap or key. Rejects with code guest, no-friends (where PlayerTwo
+    doesn't take them), no-press, busy, unknown-player, self, blocked, private, too-many, no-request or rate-limited.
+    Test mode and localhost answer with a made-up player and send nothing. */
+export interface Friends {
+  /** A friend request. "accepted": they had asked the player already, so now the two are friends. */
+  add(target: string): Promise<{ status: "sent" | "already-friends" | "accepted"; friend?: GameFriend; test?: boolean }>;
+  /** Where the player stands with each player named (up to 100), keyed as named. "unavailable": no such player, the
+      player themselves, a block, or an id of a player whose activity is private. */
+  status(targets: string[]): Promise<Record<string, FriendStatus>>;
+  /** The requests waiting for the player, newest first (50 at most). */
+  requests(): Promise<{ requests: FriendRequest[] }>;
+  /** Accept a request waiting for the player, by its id or, when that is null, its handle. */
+  accept(target: string): Promise<{ status: "friends"; friend?: GameFriend; test?: boolean }>;
+  /** Decline one (the one who asked isn't told). */
+  decline(target: string): Promise<{ status: "declined"; test?: boolean }>;
 }
 
 /** The player, as your game knows them: `id` is theirs for your game only. */
@@ -63,11 +98,15 @@ export interface LocalOptions {
 export interface InitOptions {
   /** Outside PlayerTwo, fill the page with "Play this on PlayerTwo" and stop. */
   required?: boolean;
-  /** The PlayerTwo app's local address (the app sets P2_BRIDGE itself). */
-  bridge?: string;
+  /** The PlayerTwo app's bridge (window.P2_BRIDGE is used when this is left out). A desktop game made with web tech
+      passes a function that sends each call to the bridge from the game's own process and resolves with its answer
+      ({ status, body }; status 0 when the app didn't answer): Electron's preload sets it (desktop/sdk/electron). A string
+      is the bridge's own address, for a page the bridge would answer (none in a browser: it refuses pages). */
+  bridge?: string | ((method: string, args: unknown[]) => Promise<{ status: number; body?: unknown }>);
   /** The stand-in's trophies, add-ons and params; true (or { force: true }) uses the stand-in wherever the game runs. */
   local?: true | LocalOptions;
-  /** How long to wait for the player's page to answer, in ms (1500). */
+  /** How long to wait for the player's page to answer, in ms (1500). In a frame of PlayerTwo's, the SDK goes on asking
+      in the background after that, for 10 minutes: PlayerTwo.on("ready") says when it is found. */
   timeout?: number;
   /** false keeps your game off the bug replay (the last 20 seconds of play a player's bug report carries). */
   replay?: boolean;
@@ -82,6 +121,22 @@ export interface Me {
   /** "web": PlayerTwo's player; "desktop": the app. */
   from: "web" | "desktop";
   params: Record<string, string> | null;
+}
+
+/** Who brought a player to the game (p2.brought). */
+export interface Brought {
+  /** The friend: `id` as your game knows players. */
+  by: { id: string; handle: string; name: string };
+  /** A friend's clip (its page or its Play button), or a link to your game with their ?ref=. */
+  via: "clip" | "link";
+  /** The clip's id (playertwo.plus/moment/<handle>/<clip>), or null. */
+  clip: string | null;
+  /** When they arrived, ms since 1970. */
+  at: number;
+  /** Where the friend's reward stands: "waiting" on this player reaching your Clip rewards goal; "sign-up", a guest
+      whose play counts once they sign up; "given"; or "none" (your days passed, the friend's weekly number reached,
+      or the two share a browser). Read as the session opens. */
+  reward: "waiting" | "sign-up" | "given" | "none";
 }
 
 export interface Progress {
@@ -414,6 +469,69 @@ export interface Clips {
   /** Sound PlayerTwo can't hear on its own: an AudioNode made before the SDK loaded (the last one your sound goes
       through), or a MediaStream (an <audio> element's captureStream()). Throws "bad-input" for anything else. */
   audio(source: AudioNode | MediaStream): void;
+}
+
+/** The camera in PlayerTwo's player (p2.camera; docs: /docs/sdk#camera): a game whose studio turned Camera on in its
+    listing may ask for it (navigator.mediaDevices.getUserMedia), for a face cam in its own recorder, say. The browser
+    asks the player first; what the camera sees is the game's alone. */
+export interface Camera {
+  /** Whether the game's frame may ask for the camera here: true in PlayerTwo's player with Camera on, false otherwise.
+      The player can still say no. Not in PlayerTwo's desktop app, which allows the microphone only. */
+  available(): Promise<boolean>;
+}
+
+/** What the creator recorder's panel has picked when it opens (p2.creator.open): the player's to change. */
+export interface CreatorOptions {
+  /** "9:16" (Reels, TikTok, Shorts; at first) or "16:9" (YouTube). Like `camera` and `mic`, where the panel starts the
+      first time: after that it opens with the player's own last choice. */
+  layout?: "9:16" | "16:9";
+  /** The line over the video's first two seconds (60 characters). */
+  hook?: string;
+  /** Lines for the panel's Suggest button (up to 12, 60 characters each); PlayerTwo's own when none. */
+  ideas?: string[];
+  /** The player's camera: "off" (at first), "frame" (a face cam in a rounded frame) or "cutout" (the player without
+      their room). Only where the game's studio turned Camera on; a device the cut-out doesn't run on gets "frame". */
+  camera?: "off" | "frame" | "cutout";
+  /** The player's microphone in the video (false at first). */
+  mic?: boolean;
+  /** The longest it records, in seconds: 10 to 180 (60 at first; 60 at most on a device with under 4 GB of memory). */
+  seconds?: number;
+  /** Seconds counted down before it records: 0 to 5 (3 at first). */
+  countdown?: number;
+  /** Where a framed face cam sits over the game when the layout leaves no room beside it ("bottom-right" at first). */
+  corner?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+  /** Your game's sound in the video (true at first; as the SDK hears it, p2.clips.audio for sound it can't). */
+  audio?: boolean;
+}
+
+/** How the creator recorder ended (p2.creator.open; after each "Record another", for them all: recorded if any was,
+    shared if any was, the last one's seconds). `reason` when nothing was recorded: "off" (not offered here),
+    "busy" (it is open already), "no-canvas" (no canvas of 320 by 180 or more), "cant" (this browser can't record it),
+    "closed" (the player closed the panel), "short" (under 3 seconds recorded), "error". */
+export interface CreatorDone {
+  recorded: boolean;
+  /** Whether the player shared it from PlayerTwo's share sheet (or saved it, on localhost). */
+  shared: boolean;
+  /** How long the recording is, in seconds (without its 2-second end card). */
+  seconds?: number;
+  reason?: "off" | "busy" | "no-canvas" | "cant" | "closed" | "short" | "error";
+}
+
+/** PlayerTwo's creator recorder (p2.creator; docs: /docs/sdk#creator): its own panel over the game for the player to
+    record their play as a video, 16:9 or 9:16, with a hook line over its first two seconds, their face cam (framed or
+    cut out, with Camera on) and their mic, ending on a card with its address. Stopped, it opens PlayerTwo's share sheet
+    with it (Save, X, Instagram, TikTok, Copy link); shared, it goes up with its own page, as a clip does. Recorded in
+    the game's own frame: the camera never leaves it. Offered in PlayerTwo's player to a signed-in player when the
+    game's Clip it is on (never a guest or a test), and on localhost, where its panel saves the video itself. */
+export interface Creator {
+  /** Whether it is offered here now: show your Record button only while it is. */
+  available(): boolean;
+  /** Opens the panel, from the player's press on your Record button. Resolves once it is all over. Never rejects. */
+  open(options?: CreatorOptions): Promise<CreatorDone>;
+  /** Stops the recording now, as the player's Stop does (before it starts: closes the panel). */
+  stop(): void;
+  /** "start": it began recording (the panel is gone: play on); "stop": it ended. Returns how to stop listening. */
+  on(type: "start" | "stop", fn: () => void): () => void;
 }
 
 /** Donations to the game's developer (p2.donate; docs: /docs/sdk#donate), when its studio put them inside the game (its
@@ -1270,8 +1388,9 @@ export interface P2 {
   /** "ios" while the game plays in PlayerTwo's iPhone app, else null. There p2.store.buy and p2.store.pay open the app's
       own pay sheet, paid from the player's Balance; donations, ads, notifications, travel and the shop screen
       (p2.store.open rejects "no-store") answer as off. Never send the player to a price on the web from inside it
-      (Apple's rule 3.1.1). */
-  app: "ios" | null;
+      (Apple's rule 3.1.1). "desktop" in a desktop game made with web tech that the PlayerTwo app started, its calls
+      going through the app's bridge (store.buy and store.pay open PlayerTwo's sheet in the app; nothing sells offline). */
+  app: "ios" | "desktop" | null;
   player: Player | null;
   game: Game | null;
   /** The game's studio and the player's id for every game of it, with saves they share (docs: /docs/sdk#studio). Null
@@ -1294,6 +1413,10 @@ export interface P2 {
   signUp(options?: { why?: string }): Promise<SignUpAnswer>;
   /** The invite params the player came with (a join link, or a friend's Join), or null. */
   params: Record<string, string> | null;
+  /** Who brought the player to your game, or null (docs: /docs/sdk#brought): a player new to it who came through a
+      friend's clip or a friend's link with ?ref=, guests included, from their first session. In PlayerTwo's player on
+      the web; on localhost with PlayerTwo.init({ local: { brought: true } }). */
+  brought: Brought | null;
   /** Any call by its name (the helpers are these). */
   call<T = unknown>(method: string, args?: unknown[]): Promise<T>;
   me(): Promise<Me>;
@@ -1301,6 +1424,13 @@ export interface P2 {
   identity(): Promise<string>;
   /** A link to your game on PlayerTwo that opens it with these params (up to 16 strings, 512 bytes). */
   invite(params?: Record<string, string>): Promise<string>;
+  /** (2026-12-14) Reports a player of the game to PlayerTwo's moderators, by their id for it (a room's player.id), with
+      what is wrong (`reason`, up to 40 characters kept) and what they said as your game has it (`text`, up to 500):
+      for your game's own chat. Rejects with code guest, unknown-player, self or too-many (20 a player a day, 200 a
+      game an hour). Room code has room.report. */
+  report(playerId: string, options?: { reason?: string; text?: string }): Promise<{ reported: boolean }>;
+  /** (2026-12-19) Friend requests inside your game (docs: /docs/sdk#friends), as the player's profile page sends them. */
+  friends: Friends;
   trophies: Trophies;
   addons: Addons;
   /** What the game sells inside itself: consumables, items and skins, mods, packs made in its studio, or charges its
@@ -1308,6 +1438,8 @@ export interface P2 {
   store: Store;
   /** Donations to the game's developer, when its studio put them inside the game. */
   donate: Donate;
+  camera: Camera;
+  creator: Creator;
   moments: Moments;
   clips: Clips;
   /** Ads PlayerTwo shows over the game when the game asks: rewarded ones and breaks. */
@@ -1352,8 +1484,11 @@ export interface P2 {
     progress(fraction: number): void;
   };
   /** start(): play begins (a round, a level, a run). Left unsaid, the player's first key, pointer, touch or gamepad
-      press once the game is on screen counts as an inferred start in Analytics, until your game says start() itself. */
-  gameplay: { start(): Promise<unknown>; stop(): Promise<unknown> };
+      press once the game is on screen counts as an inferred start in Analytics, until your game says start() itself.
+      won(): the player won (a match, a level, a run); made(what): they made something of their own in your game ("a
+      character" when unsaid; up to 24 characters). For a guest, PlayerTwo's card asks them to sign up to keep it, once
+      a session; nothing for a player with an account. Fire and forget. */
+  gameplay: { start(): Promise<unknown>; stop(): Promise<unknown>; won(): void; made(what?: string): void };
   /** A moment your game names itself (a lowercase letter, then up to 31 lowercase letters, digits and _), with data:
       kept in your studio's analytics. Fire and forget: never throws, never waits; 200 a page load. */
   track(name: string, data?: TrackData): void;
@@ -1380,6 +1515,11 @@ export interface P2 {
   onAir: boolean;
   /** PlayerTwo's own layer over the game opened (true) or closed (false). */
   on(type: "overlay", fn: (open: boolean) => void): () => void;
+  /** A friend request came for the player while they play (heard within about 15 s; PlayerTwo's player also shows its
+      own small toast). Requests from before you listened are in p2.friends.requests(). */
+  on(type: "friend-request", fn: (request: FriendRequest) => void): () => void;
+  /** A new friend: the player accepted (in your game, PlayerTwo's toast or People), or someone accepted theirs. */
+  on(type: "friend-added", fn: (friend: GameFriend) => void): () => void;
   /** An ad PlayerTwo shows over the page (p2.ads) began (true) or ended (false); the game's sound is off meanwhile. */
   on(type: "ad", fn: (showing: boolean) => void): () => void;
   /** The player is about to close the game: what you keep should go now (a promise is waited for). */
@@ -1389,12 +1529,18 @@ export interface P2 {
 /** window.PlayerTwo. */
 export interface PlayerTwoGlobal {
   readonly v: 1;
-  /** Certain once init has settled. */
+  /** Certain once init has settled; "disabled" turns "p2" if PlayerTwo is found late (PlayerTwo.on("ready")). */
   env: Env;
   /** Finds PlayerTwo once: every call answers the same promise, and the first call's options are the ones used. */
   init(options?: InitOptions): Promise<P2>;
-  /** Settles once init has been called and PlayerTwo found, or not. */
+  /** Settles once init has been called and PlayerTwo found, or not; a new promise, resolved with p2, once found late. */
   readonly ready: Promise<P2>;
+  /** (from 2026-12-14) PlayerTwo found after init gave up: in a frame of PlayerTwo's, the SDK goes on saying hello in the
+      background (2 s after, then twice as long each time up to once a minute, 10 minutes at most), and once the
+      player's page answers, PlayerTwo.env turns "p2", init and PlayerTwo.ready answer p2 from then on, and `fn` is
+      called with it, once. Called a moment after on() when it already was; never when init itself found PlayerTwo.
+      Says how to stop listening. Throws bad-handler for another type or no function. */
+  on(type: "ready", fn: (p2: P2) => void): () => void;
   /** On localhost, in a tab in the stand-in's party (?p2-party or local.party): "lead" takes the lead, "leave" leaves
       the party, "join" comes back. Says the party as this tab now sees it. */
   local?: { party(how: "lead" | "leave" | "join"): PartyInfo | null };
@@ -1424,5 +1570,9 @@ export function init(options?: InitOptions): Promise<P2>;
 /** PlayerTwo.transfer(options), on the game's old site, loading the SDK first if the page doesn't have it. */
 export function transfer(options: TransferOptions): Promise<TransferMade>;
 
-declare const sdk: { init: typeof init; load: typeof load; transfer: typeof transfer; SDK_URL: string; SDK_URLS: readonly string[] };
+/** PlayerTwo.on("ready", fn), loading the SDK first if the page doesn't have it: fn(p2) once PlayerTwo is found after
+    init gave up. Says how to stop listening (before the SDK has loaded too). */
+export function on(type: "ready", fn: (p2: P2) => void): () => void;
+
+declare const sdk: { init: typeof init; load: typeof load; transfer: typeof transfer; on: typeof on; SDK_URL: string; SDK_URLS: readonly string[] };
 export default sdk;

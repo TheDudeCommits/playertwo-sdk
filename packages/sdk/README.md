@@ -35,8 +35,11 @@ On PlayerTwo the script is already in your game's page. `init()` from the npm pa
 
 ## How it works
 
-- **One script.** The SDK is `https://playertwo.plus/sdk/v1.js`: hand-written, no dependencies, no build step, ES2019.
-  This package is its loader (`init()`, `transfer()`) and its TypeScript types; it adds no code of its own to a call.
+- **One script.** The SDK is `https://playertwo.plus/sdk/v1.js`: hand-written, no dependencies, ES2019. It is a small core
+  (about 33 kB gzipped) that loads its other parts (rooms, the localhost stand-in, the bug replay's recorder) from
+  PlayerTwo the first time a game needs them; `https://playertwo.plus/sdk/v1.full.js` is all of it in one file, for a
+  copy kept in your own files.
+  This package is its loader (`init()`, `transfer()`, `on()`) and its TypeScript types; it adds no code of its own to a call.
 - **The game never holds the player's sign-in.** A game hosted on PlayerTwo runs in a frame at its own origin
   (`https://<slug>.playertwo.cc`) inside PlayerTwo's player. The SDK says hello by `postMessage` only to PlayerTwo's own
   origins, the player's page hands it a private `MessageChannel`, and every call travels over that channel; the page
@@ -80,6 +83,16 @@ Every call returns a promise. A refusal rejects with an `Error` that has a `code
 https://playertwo.plus/docs/sdk#call-errors). Off PlayerTwo and off localhost, `init()` rejects after 1.5 seconds
 with code `not-on-player-two`; with `{ required: true }` the page says "Play this on PlayerTwo" and stops.
 
+In PlayerTwo's player, the SDK goes on asking after `init()` gives up (a slow or filtered connection), for 10 minutes,
+and says when PlayerTwo answers, so your game can go live mid-session ([started late](https://playertwo.plus/docs/sdk#started-late)):
+
+```ts
+import { init, on } from "playertwo-sdk";
+
+init({ timeout: 2500 }).then(goLive, () => playWithoutPlayerTwo());
+on("ready", (p2) => goLive(p2));   // only when PlayerTwo is found after init gave up
+```
+
 ## What it gives your game
 
 | Feature | Calls | Docs |
@@ -100,10 +113,13 @@ with code `not-on-player-two`; with `{ required: true }` the page says "Play thi
 | Notifications from your game, to players who said yes | `p2.notify.ask({ why })`, `p2.notify.allowed()`; your server sends them | [notify](https://playertwo.plus/docs/sdk#notify) |
 | Presence | `p2.presence.set(line, { join })` | [call-presence](https://playertwo.plus/docs/sdk#call-presence) |
 | Identity and invites | `p2.identity()`, `p2.invite(params)`, `p2.params` | [call-identity](https://playertwo.plus/docs/sdk#call-identity) |
+| Friend requests inside the game, and the toast and events when one comes | `p2.friends.add`, `.status`, `.requests`, `.accept`, `.decline`, `p2.on("friend-request")`, `p2.on("friend-added")` | [friends](https://playertwo.plus/docs/sdk#friends) |
 | Guests: ask one to sign up, their trophies and bests going with them | `p2.guest`, `p2.signUp({ why })` | [sign-up](https://playertwo.plus/docs/sdk#sign-up) |
 | Loading and play events | `p2.loading.progress(fraction)`, `.done()`, `p2.gameplay.start()`, `.stop()` | [call-gameplay](https://playertwo.plus/docs/sdk#call-gameplay) |
 | The device: a quality tier to pick your settings by | `p2.device.get()` | [device](https://playertwo.plus/docs/sdk#device) |
 | The whole screen on a phone, under the notch | `p2.screen.edges(true)` | [screen-edges](https://playertwo.plus/docs/sdk#screen-edges) |
+| The camera, for a face cam in your own recorder (Camera on in your listing) | `p2.camera.available()` | [camera](https://playertwo.plus/docs/sdk#camera) |
+| Who brought a new player, by a clip or a link, and their friend's reward | `p2.brought` | [brought](https://playertwo.plus/docs/sdk#brought) |
 | Touch controls: a stick and buttons on phones, pressing real keys | `p2.touch.controls(options)`, `p2.touch.device()` | [touch](https://playertwo.plus/docs/sdk#touch) |
 | Haptics, where the phone can | `p2.haptics.tap()`, `.pulse(ms)`, `.stop()`, `.supported` | [haptics](https://playertwo.plus/docs/sdk#haptics) |
 | Which build is live, and when a newer one goes live | `p2.build.id`, `p2.build.live()`, `p2.build.onNewer(fn)` | [build](https://playertwo.plus/docs/sdk#build) |
@@ -139,6 +155,10 @@ Multiplayer, through `p2.rooms`:
 | Teams and party matches | `{ teams, together }`, `room.team(id, n)` | [rooms-teams](https://playertwo.plus/docs/sdk#rooms-teams) |
 | Bots that fill a match after a wait | `p2.rooms.join({ bots: { after, replace } })`, `room.botsAt`, `room.fill(n)`; `room.move`, `room.fill` in room.js | [rooms-bots](https://playertwo.plus/docs/sdk#rooms-bots) |
 | Matching by skill (Elo by mode) | `{ skill: true }`, `room.result(places)` | [rooms-matching](https://playertwo.plus/docs/sdk#rooms-matching) |
+| How a room was made, in room code (only matches are rated) | `room.made`, `room.mode`, `room.size` | [rooms-made](https://playertwo.plus/docs/sdk#rooms-made) |
+| A game's own chat, in room code: blocks, reports, a word filter; and a report from the page | `room.blocked`, `room.report`, `room.clean`, `p2.report` | [rooms-chat](https://playertwo.plus/docs/sdk#rooms-chat) |
+| Saves two rooms make of one player, checked | `room.save(id, data, { rev })`, `player.savedRev`, `onStale` | [rooms-saves](https://playertwo.plus/docs/sdk#rooms-saves) |
+| Builds of one room code version matched together | `export const roomVersion` | [rooms-releases](https://playertwo.plus/docs/sdk#rooms-releases) |
 | Ranked boards and server-given trophies | `room.score`, `room.trophy` (room.js) | [rooms-ranked](https://playertwo.plus/docs/sdk#rooms-ranked) |
 | Watching and replays | `p2.rooms.live({ mode, joinable })`, `.watch({ room })`, `.replays()`, `.replay(id)`, `room.record()` | [rooms-watch](https://playertwo.plus/docs/sdk#rooms-watch) |
 | Worlds of up to 256 an area | `p2.rooms.world(name, { area })` | [rooms-worlds](https://playertwo.plus/docs/sdk#rooms-worlds) |
