@@ -76,6 +76,10 @@ struct PLAYERTWO_API FPlayerTwoAnswer
 	bool IsBought() const;
 	/** The player said not now: { "ok": false, "reason": "cancelled" }. */
 	bool IsCancelled() const;
+	/** A save LoadSave read back (its "data" is base64), as its bytes; none when there is none. */
+	TArray<uint8> GetSaveBytes() const;
+	/** A save LoadSave read back, as its text; "" when there is none. */
+	FString GetSaveText() const;
 };
 
 /** What a launch ticket says, once checked: PlayerTwo signed it, for this game, on this computer, and it hasn't run out

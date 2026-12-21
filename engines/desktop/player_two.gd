@@ -105,11 +105,36 @@ func scores(board: String, around: String = "", friends: bool = false, limit: in
 func saves() -> Variant:
 	return await bridge_call("saves.list")
 
+## { slot, size, version, at, data }: the data is base64, so read it with save_text(save) or save_bytes(save). An
+## empty slot is refused with code "empty" (version 0).
 func load_save(slot: String) -> Variant:
 	return await bridge_call("saves.get", [slot])
 
-func put_save(slot: String, data: String) -> Variant:
-	return await bridge_call("saves.put", [slot, data])
+## Text, bytes (a PackedByteArray), or a Dictionary or Array (kept as JSON), up to 1 MB, sent as base64 (PlayerTwo keeps
+## saves so). A slot that holds a save takes a new one only once this session has read it (load_save or saves). With a
+## version (load_save's "version", 0 for a slot it found empty), it is refused with code "version" when another device
+## saved since; the answer's "version" is the one there now.
+func put_save(slot: String, data: Variant, version: int = -1) -> Variant:
+	var b64: String
+	if data is PackedByteArray:
+		b64 = Marshalls.raw_to_base64(data)
+	elif data is String:
+		b64 = Marshalls.utf8_to_base64(data)
+	else:
+		b64 = Marshalls.utf8_to_base64(JSON.stringify(data))
+	var opts := {}
+	if version >= 0:
+		opts["version"] = version
+	return await bridge_call("saves.put", [slot, b64, opts])
+
+## A save load_save read back, as its bytes (empty when there is none), or as text.
+func save_bytes(save: Variant) -> PackedByteArray:
+	if save is Dictionary and save.get("data") is String:
+		return Marshalls.base64_to_raw(save["data"])
+	return PackedByteArray()
+
+func save_text(save: Variant) -> String:
+	return save_bytes(save).get_string_from_utf8()
 
 func delete_save(slot: String) -> Variant:
 	return await bridge_call("saves.delete", [slot])

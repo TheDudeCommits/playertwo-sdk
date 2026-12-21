@@ -140,6 +140,23 @@ bool FPlayerTwoAnswer::IsCancelled() const
 	return bOk && !GetBool(TEXT("ok")) && GetString(TEXT("reason")) == TEXT("cancelled");
 }
 
+TArray<uint8> FPlayerTwoAnswer::GetSaveBytes() const
+{
+	TArray<uint8> Bytes;
+	const FString Data = GetString(TEXT("data"));
+	if (Data.IsEmpty() || !FBase64::Decode(Data, Bytes))
+	{
+		Bytes.Reset();
+	}
+	return Bytes;
+}
+
+FString FPlayerTwoAnswer::GetSaveText() const
+{
+	const TArray<uint8> Bytes = GetSaveBytes();
+	return PlayerTwoPrivate::FromUtf8(Bytes.GetData(), Bytes.Num());
+}
+
 /* ---------- small helpers ---------- */
 
 FString PlayerTwoPrivate::JsonText(const TSharedPtr<FJsonValue>& Value)

@@ -170,9 +170,14 @@ UPlayerTwoCall* UPlayerTwoCall::LoadSave(UObject* WorldContextObject, const FStr
 	return Make(WorldContextObject, [Slot](UPlayerTwoSubsystem& P) { return P.LoadSave(Slot); });
 }
 
-UPlayerTwoCall* UPlayerTwoCall::PutSave(UObject* WorldContextObject, const FString& Slot, const FString& Data)
+UPlayerTwoCall* UPlayerTwoCall::PutSave(UObject* WorldContextObject, const FString& Slot, const FString& Data, int32 Version)
 {
-	return Make(WorldContextObject, [Slot, Data](UPlayerTwoSubsystem& P) { return P.PutSave(Slot, Data); });
+	return Make(WorldContextObject, [Slot, Data, Version](UPlayerTwoSubsystem& P) { return P.PutSave(Slot, Data, Version); });
+}
+
+UPlayerTwoCall* UPlayerTwoCall::PutSaveBytes(UObject* WorldContextObject, const FString& Slot, const TArray<uint8>& Bytes, int32 Version)
+{
+	return Make(WorldContextObject, [Slot, Bytes, Version](UPlayerTwoSubsystem& P) { return P.PutSaveBytes(Slot, Bytes, Version); });
 }
 
 UPlayerTwoCall* UPlayerTwoCall::DeleteSave(UObject* WorldContextObject, const FString& Slot)
@@ -402,4 +407,14 @@ TArray<FPlayerTwoAnswer> UPlayerTwoLibrary::GetList(const FPlayerTwoAnswer& Answ
 TArray<FPlayerTwoAnswer> UPlayerTwoLibrary::GetBought(const FPlayerTwoAnswer& Answer)
 {
 	return PlayerTwoPrivate::ListOf(Answer, TEXT("bought"));
+}
+
+FString UPlayerTwoLibrary::GetSaveText(const FPlayerTwoAnswer& Answer)
+{
+	return Answer.GetSaveText();
+}
+
+TArray<uint8> UPlayerTwoLibrary::GetSaveBytes(const FPlayerTwoAnswer& Answer)
+{
+	return Answer.GetSaveBytes();
 }

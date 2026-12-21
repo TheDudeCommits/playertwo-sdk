@@ -45,7 +45,7 @@ curl -s -X POST -H 'content-type: application/json' --data '{"method":"trophies.
 | `stats.set` / `stats.add` | key, number | sets a stat, or adds to it (by 1 if no number) |
 | `scores.submit` | board, value | a score on one of the game's leaderboards |
 | `scores.list` | board, `{around: "me" or "top", friends, limit}` | a leaderboard |
-| `saves.list` / `saves.get` / `saves.put` / `saves.delete` | slot, data | small saves kept by PlayerTwo (up to 8 of 1 MB) |
+| `saves.list` / `saves.get` / `saves.put` / `saves.delete` | slot; for a put, the data as base64 and `{version}` (optional) | small saves kept by PlayerTwo (up to 8 of 1 MB): [Cloud saves](#cloud-saves) |
 | `store.list` | `{coming: true}` (optional) | what the game sells, and what the player has of it; `coming` lists those whose sale is still ahead too |
 | `store.owned` | | what the player owns of the game's products |
 | `store.access` | | where the player stands: may they buy in the game (`owned`, `free-game`, `free-period`, `test`, `none`) |
@@ -67,6 +67,28 @@ with the game's next online session; a call that reads answers what was last ans
 just `{"offline": true}`. Nothing is sold offline: a sale is refused, 503 `{"code": "offline"}`.
 
 A refusal is PlayerTwo's own status, 4xx, with `{"error": "...", "code": "..."}`: go by `code`.
+
+### Cloud saves
+
+A save's data is base64 both ways, as on the web, so a save can hold bytes as well as text. The helpers encode and
+decode it for you:
+
+- **Unity:** `PlayerTwo.PutSave(slot, text or bytes, version)`; read one back with `PlayerTwo.SaveText(save)` or
+  `PlayerTwo.SaveBytes(save)` on what `LoadSave(slot)` answered.
+- **Godot:** `put_save(slot, data, version)` takes text, a `PackedByteArray`, or a Dictionary or Array (kept as JSON);
+  read one back with `save_text(save)` or `save_bytes(save)`.
+- **Unreal:** `PutSave(Slot, Text, Version)` or `PutSaveBytes(Slot, Bytes, Version)`, and the answer's
+  `GetSaveText()` or `GetSaveBytes()`; in Blueprints, **PlayerTwo Put Save** and **PlayerTwo Get Save Text** (**Put Save Bytes** and **Get Save Bytes**
+  for bytes).
+- **Web tech:** the web SDK's `p2.saves` does it as anywhere else.
+- **The HTTP yourself:** `{"method": "saves.put", "args": ["slot-1", "<base64>", {"version": 3}]}`. Plain text is
+  refused (422).
+
+A slot that holds a save takes a new one only once this session has read it (`saves.get` or `saves.list`), or it is
+refused, 409 `read-first`, so a game that starts blank on a new computer can't wipe the player's progress before it
+has looked. With a `version`, the one the game read (0 for a slot it found empty), a save is refused when another
+device saved in between: 409 `version`, with the version there now. Leave the version out (-1 in the helpers) and the
+newest save wins. An empty slot reads as 404 `empty`. Up to 8 slots per player per game, 1 MB each once decoded.
 
 **What the bridge turns away:** a wrong secret (404); a request with an `Origin` header, so no web page can call it
 (403); a `Host` other than its exact address (403); anything but a POST of JSON (405, 415); a body over 2 MB (413).
@@ -400,6 +422,7 @@ answer; read its fields by path with `GetString`, `GetNumber`, `GetBool`, `GetJs
   **Failed** do nothing: the screen already says "Open PlayerTwo to play", and the game quits a few seconds later.
 - A trophy: **PlayerTwo Unlock Trophy** (Key `first-light`). Stats, scores, saves, presence, the store's lists: the
   nodes of the same names, with **Answered** and **Refused** pins, and **PlayerTwo Call** for any call by its name.
+  **PlayerTwo Get Save Text** reads back what **PlayerTwo Load Save** answered ([Cloud saves](#cloud-saves)).
 - Selling: **PlayerTwo Buy** (Key `gold-pack`), with three pins. **Bought**: **PlayerTwo Get String** (Answer,
   `receipt`) to your server, or **PlayerTwo Store Owned** to show what the player has. **Cancelled**: close your shop.
   **Refused**: the Answer's **Code** (break the struct) says why. **PlayerTwo Pay** (a charge's id) is the same, and

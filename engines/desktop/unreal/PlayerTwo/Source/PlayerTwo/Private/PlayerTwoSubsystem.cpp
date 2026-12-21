@@ -4,7 +4,9 @@
 #include "PlayerTwoPrivate.h"
 #include "PlayerTwoSettings.h"
 #include "Async/Async.h"
+#include "Containers/StringConv.h"
 #include "HAL/PlatformMisc.h"
+#include "Misc/Base64.h"
 #include "Policies/CondensedJsonPrintPolicy.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -201,9 +203,23 @@ TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::LoadSave(const FString& Slot)
 	return Call(TEXT("saves.get"), { PlayerTwoPrivate::JsonString(Slot) });
 }
 
-TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::PutSave(const FString& Slot, const FString& Data)
+TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::PutSave(const FString& Slot, const FString& Text, int32 Version)
 {
-	return Call(TEXT("saves.put"), { PlayerTwoPrivate::JsonString(Slot), PlayerTwoPrivate::JsonString(Data) });
+	/* the text as UTF-8, which is what the other engines and the web keep */
+	const FTCHARToUTF8 Utf8(*Text);
+	TArray<uint8> Bytes;
+	Bytes.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+	return PutSaveBytes(Slot, Bytes, Version);
+}
+
+TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::PutSaveBytes(const FString& Slot, const TArray<uint8>& Bytes, int32 Version)
+{
+	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+	if (Version >= 0)
+	{
+		O->SetNumberField(TEXT("version"), (double)Version);
+	}
+	return Call(TEXT("saves.put"), { PlayerTwoPrivate::JsonString(Slot), PlayerTwoPrivate::JsonString(FBase64::Encode(Bytes)), PlayerTwoPrivate::JsonObjectOf(O) });
 }
 
 TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::DeleteSave(const FString& Slot)

@@ -120,7 +120,7 @@ _The SDK from C#_
 | [Travel](https://playertwo.plus/docs/sdk/travel#travel) | `P2.Travel.To("hoop-it") · P2.Travel.Home() · P2.Travel.Links(r => ...)` | Doors to other games, the party with them. |
 | [The party](https://playertwo.plus/docs/sdk/travel#party-play) | `P2.Party.Get(r => ...) · P2.Party.Lead() · P2.OnLead += lead => ...` | The party, its leader's pick now, and as it changes. |
 | [The overlay and closing](https://playertwo.plus/docs/sdk#call-overlay) | `P2.OnOverlay += open => ... · P2.OnFlush += () => ...` | Pause; keep what must last (calls made then are waited for). |
-| [Any call by its name](https://playertwo.plus/docs/sdk#call-init) | `P2.Call("trophies.list", new object[0], r => ...)` | What these files don't wrap yet. |
+| [Any call by its name](https://playertwo.plus/docs/sdk#call-init) | `P2.Call("trophies.list", new object[0], r => ...)` | A call PlayerTwo’s page answers, by its name there: most of what these files don’t wrap, not all ([what stays in JavaScript](https://playertwo.plus/docs/sdk/engines#not-bridged)). |
 
 ### Rooms
 
@@ -283,7 +283,7 @@ _The SDK from GDScript_
 | [Travel](https://playertwo.plus/docs/sdk/travel#travel) | `await P2.travel_to("hoop-it") · await P2.travel_home() · await P2.travel_links()` | Doors to other games, the party with them. |
 | [The party](https://playertwo.plus/docs/sdk/travel#party-play) | `await P2.party_get() · P2.party_lead() · P2.lead.connect(...)` | The party, its leader's pick now, and as it changes. |
 | [The overlay and closing](https://playertwo.plus/docs/sdk#call-overlay) | `P2.overlay.connect(...) · P2.flush.connect(...)` | Pause; keep what must last (calls made then are waited for). |
-| [Any call by its name](https://playertwo.plus/docs/sdk#call-init) | `await P2.call_sdk("trophies.list")` | What these files don't wrap yet. |
+| [Any call by its name](https://playertwo.plus/docs/sdk#call-init) | `await P2.call_sdk("trophies.list")` | A call PlayerTwo’s page answers, by its name there: most of what these files don’t wrap, not all ([what stays in JavaScript](https://playertwo.plus/docs/sdk/engines#not-bridged)). |
 
 ### Rooms
 
@@ -338,7 +338,8 @@ _Rooms from GDScript_
 
 - **GDScript only.** Godot 4’s .NET (C#) projects can’t export to the web, so the add-on is GDScript.
 - **The Compatibility renderer** is the only one on the web (Forward+ and Mobile aren’t).
-- **Threads** need SharedArrayBuffer: turn on Cross-origin isolation in your studio ([SharedArrayBuffer](https://playertwo.plus/docs/hosting#engines-sab)). Since Godot 4.3, a build exported without threads needs nothing, and that’s the one Safari, phones and Discord play best.
+- **Threads** need SharedArrayBuffer: turn on Cross-origin isolation in your studio ([SharedArrayBuffer](https://playertwo.plus/docs/hosting#engines-sab)). Since Godot 4.3, a build exported without threads needs nothing, and that’s the one Safari and phones play best.
+- **In Discord** only a build without threads can play, since there’s no cross-origin isolation there yet. Godot’s own page template starts the game with an inline script, which Discord doesn’t run, so the build needs a page that starts it from a file of its own ([In Discord](https://playertwo.plus/docs/hosting#discord)).
 - **Safari:** Safari and iOS have had WebGL 2 bugs that break some Godot 4 games. Export without threads and play it on an iPhone before you ship.
 - **Sound** starts only once the player has pressed something. PlayerTwo’s Game volume reaches it by itself.
 - **Saves:** files under `user://` follow the player on PlayerTwo ([saves](https://playertwo.plus/docs/hosting#saves)).
@@ -363,7 +364,16 @@ A few parts of the SDK hand your game a JavaScript object to run each frame, whi
 - **Binding your objects** (`sync.bind`, `objects.bind`): you get the values each frame instead, as above.
 - **The Donate button inside an element of yours**: a corner of the page only.
 
-Anything else by its name: `P2.Call`, `P2.call_sdk`.
+Others run inside the SDK in your game’s page, not in PlayerTwo’s, so neither the files nor a call by its name reach them yet:
+
+- **Clips and the recorder**: `clips.mark`, `clips.audio`, a clip’s length and sound in `clips.setup`, and `creator.open`.
+- **The loading bar and bug reports**: `loading.progress` (`loading.done` is in the files) and `bugs.context`.
+- **Which build is playing**: `p2.build` (its id, `live()` and `onNewer`), which needs the page’s own build.
+- **What Init knows but doesn’t hand on**: `p2.brought`, `p2.studio`’s id and player, and `p2.app`.
+- **Events the files don’t pass on**: `friend-request`, `friend-added`, `ad` (an ad showing) and `p2.studio.saves.on`.
+- **What needs the player’s press**, which the SDK checks in your page: a rewarded ad (`ads.rewarded`), and sending or answering a friend request.
+
+**By its name**: `P2.Call(name, args, cb)` and `P2.call_sdk(name, args)` send a call straight to PlayerTwo’s page, with its arguments as a JSON array, and give you what the page answers, before the SDK shapes it. They reach the rest: `calls.run`, `scores.challenge`, `saves.import`, `gameplay.won`, `gameplay.made`, `report`, `clips.offer`, `camera.available`, `screen.edges`, `ads.available`, `ads.break`, `friends.status`, `friends.requests` and `studio.saves.get`, `.set` and `.list`. `p2.reload()` goes by the page’s name for it, `player.reload`.
 
 ## How it works
 

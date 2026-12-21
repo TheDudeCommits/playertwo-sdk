@@ -85,9 +85,15 @@ public:
 	/** A leaderboard: Around "me" or "top" ("" for the top), only friends, up to Limit rows. */
 	TFuture<FPlayerTwoAnswer> Scores(const FString& Board, const FString& Around = FString(), bool bFriends = false, int32 Limit = 10);
 	TFuture<FPlayerTwoAnswer> Saves();
+	/** { slot, size, version, at, data }: the data is base64, so read it with the answer's GetSaveText or GetSaveBytes.
+	    An empty slot is refused with code "empty" (version 0). */
 	TFuture<FPlayerTwoAnswer> LoadSave(const FString& Slot);
-	/** Small saves kept by PlayerTwo: up to 8 slots of 1 MB. */
-	TFuture<FPlayerTwoAnswer> PutSave(const FString& Slot, const FString& Data);
+	/** Small saves kept by PlayerTwo: up to 8 slots of 1 MB, text or bytes, sent as base64 (PlayerTwo keeps saves so).
+	    A slot that holds a save takes a new one only once this session has read it (LoadSave or Saves). With a Version
+	    (LoadSave's "version", 0 for a slot it found empty), it is refused with code "version" when another device saved
+	    since; the answer's "version" is the one there now. */
+	TFuture<FPlayerTwoAnswer> PutSave(const FString& Slot, const FString& Text, int32 Version = -1);
+	TFuture<FPlayerTwoAnswer> PutSaveBytes(const FString& Slot, const TArray<uint8>& Bytes, int32 Version = -1);
 	TFuture<FPlayerTwoAnswer> DeleteSave(const FString& Slot);
 
 	/* ---------- selling in the game (README.md, "Selling in your game") ---------- */

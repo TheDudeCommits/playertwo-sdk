@@ -217,7 +217,7 @@ Each with its part of the docs and, for the game SDK, its calls: `p2.*` and `Pla
 
 - Docs: https://playertwo.plus/docs
 - Everything a game gets, on one page to share (and save as an image): https://playertwo.plus/developers
-- Dev Sheet: every PlayerTwo call, tool and service for game makers, one card each with its code and a prompt for an agent: https://playertwo.plus/dev-sheet
+- Dev Sheet: every PlayerTwo call, tool and service for game makers, one card each with its code and a prompt for an agent: https://playertwo.plus/dev-sheet (every card as Markdown, with where it works and in what order to build: https://playertwo.plus/dev-sheet.md)
 - Where to publish a web game: PlayerTwo beside itch.io, Poki, CrazyGames, Steam and Discord Activities, from each platform's own pages (checked November 8, 2026): https://playertwo.plus/developers/compare
 - The game SDK (trophies, stats, leaderboards, saves, presence, and rooms for multiplayer with no server of the game's own, for hosted games): https://playertwo.plus/docs/sdk
 - Travel and avatars (the player's critter as pixels and a 3D model, doors to other games with the party, played with recently): https://playertwo.plus/docs/sdk/travel

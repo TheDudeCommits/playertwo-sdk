@@ -111,8 +111,29 @@ namespace PlayerTwoSdk
             return CallObject("scores.list", board, o);
         }
         public static Task<Dictionary<string, object>> Saves() { return CallObject("saves.list"); }
+        /// <summary>{ slot, size, version, at, data }: the data is base64, so read it with SaveText(save) or SaveBytes(save).
+        /// An empty slot is refused with code "empty" (version 0).</summary>
         public static Task<Dictionary<string, object>> LoadSave(string slot) { return CallObject("saves.get", slot); }
-        public static Task<Dictionary<string, object>> PutSave(string slot, string data) { return CallObject("saves.put", slot, data); }
+        /// <summary>Text (JsonUtility.ToJson(state)) or bytes, up to 1 MB, sent as base64 (PlayerTwo keeps saves so). A
+        /// slot that holds a save takes a new one only once this session has read it (LoadSave or Saves). With a version
+        /// (LoadSave's "version", 0 for a slot it found empty), it is refused with code "version" when another device
+        /// saved since; the answer's "version" is the one there now.</summary>
+        public static Task<Dictionary<string, object>> PutSave(string slot, string text, int version = -1) { return PutSave(slot, Encoding.UTF8.GetBytes(text ?? ""), version); }
+        public static Task<Dictionary<string, object>> PutSave(string slot, byte[] bytes, int version = -1)
+        {
+            var o = new Dictionary<string, object>();
+            if (version >= 0) o["version"] = version;
+            return CallObject("saves.put", slot, Convert.ToBase64String(bytes ?? new byte[0]), o);
+        }
+        /// <summary>A save LoadSave read back, as its text ("" when there is none).</summary>
+        public static string SaveText(Dictionary<string, object> save) { return Encoding.UTF8.GetString(SaveBytes(save)); }
+        /// <summary>A save LoadSave read back, as its bytes (none when there is none).</summary>
+        public static byte[] SaveBytes(Dictionary<string, object> save)
+        {
+            object d;
+            if (save == null || !save.TryGetValue("data", out d) || !(d is string) || ((string)d).Length == 0) return new byte[0];
+            try { return Convert.FromBase64String((string)d); } catch (FormatException) { return new byte[0]; }
+        }
         public static Task<Dictionary<string, object>> DeleteSave(string slot) { return CallObject("saves.delete", slot); }
 
         /* ---------- selling in the game (README.md, "Selling in your game") ---------- */

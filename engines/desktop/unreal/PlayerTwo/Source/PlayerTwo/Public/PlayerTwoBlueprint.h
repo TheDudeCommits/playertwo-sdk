@@ -74,8 +74,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Load Save"))
 	static UPlayerTwoCall* LoadSave(UObject* WorldContextObject, const FString& Slot);
 
+	/** Text, sent as base64 (read it back with Get Save Text). Version: Load Save's "version" (0 for a slot it found
+	    empty) to have it refused with code "version" when another device saved since; -1 for none. */
 	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Put Save"))
-	static UPlayerTwoCall* PutSave(UObject* WorldContextObject, const FString& Slot, const FString& Data);
+	static UPlayerTwoCall* PutSave(UObject* WorldContextObject, const FString& Slot, const FString& Data, int32 Version = -1);
+
+	/** Bytes, sent as base64 (read them back with Get Save Bytes); Version as Put Save's. */
+	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Put Save Bytes"))
+	static UPlayerTwoCall* PutSaveBytes(UObject* WorldContextObject, const FString& Slot, const TArray<uint8>& Bytes, int32 Version = -1);
 
 	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Delete Save"))
 	static UPlayerTwoCall* DeleteSave(UObject* WorldContextObject, const FString& Slot);
@@ -223,4 +229,12 @@ public:
 	/** Open Store's receipts, one for each purchase made on the shop screen ("bought"). */
 	UFUNCTION(BlueprintPure, Category = "PlayerTwo", meta = (DisplayName = "PlayerTwo Get Bought"))
 	static TArray<FPlayerTwoAnswer> GetBought(const FPlayerTwoAnswer& Answer);
+
+	/** A save Load Save read back, as its text (PlayerTwo keeps saves as base64); "" when there is none. */
+	UFUNCTION(BlueprintPure, Category = "PlayerTwo", meta = (DisplayName = "PlayerTwo Get Save Text"))
+	static FString GetSaveText(const FPlayerTwoAnswer& Answer);
+
+	/** A save Load Save read back, as its bytes; none when there is none. */
+	UFUNCTION(BlueprintPure, Category = "PlayerTwo", meta = (DisplayName = "PlayerTwo Get Save Bytes"))
+	static TArray<uint8> GetSaveBytes(const FPlayerTwoAnswer& Answer);
 };
