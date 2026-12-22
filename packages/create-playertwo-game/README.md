@@ -29,6 +29,8 @@ It reads `https://playertwo.plus/starters/<starter>/manifest.json`, fetches ever
 SHA-256, and writes them only once all have arrived, so a failed download leaves nothing behind. The new game's
 `package.json` takes the folder's name. The starter comes from playertwo.plus each time, so it is always the current one.
 
+What to add next (trophies, cloud saves, a shop, voice), a card each with its code: https://playertwo.plus/dev-sheet
+
 The same thing without npm: `node p2.mjs new my-game` with PlayerTwo's CLI (https://playertwo.plus/cli/p2.mjs).
 
 ## What you get: Press Start

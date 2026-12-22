@@ -198,6 +198,36 @@ Live: https://your-game.playertwo.cc/ (build 1.4.0)
 
 **Its builds**, in your studio under **Where it plays**, list every build it has played that is still kept: each for 30 days after another took its place, and the last 20 always. Each says its version (“Build 1.4.0”, or “Build 12” by its number), who sent it (you, or which agent key), its size, how many files changed against the build before, its commit and note, and how many players are on it now. **Try it** opens a build in a tab of its own without making it live; **Make live** rolls back (or forward) to it, and players get it on their next page load; **Name it** gives it a version, or another one (a GitHub commit’s build comes in by its number; nobody is told). The one out to its testers says **Testers**, with **Make it live** and **Stop testing**. An upload can go to them first too (**To testers first**, as you save the page with a new zip), and so can a linked repository’s commits (**GitHub pushes go to testers first**). Your agent can do the same with its key: the MCP tools list_builds, make_build_live and name_build, or `GET`, `POST` and `PATCH` (`{ key, version }`) `/api/v1/agent/games/<slug>/web/builds`. A zip from the form takes a version in the field under it (named as the page saves), and an agent’s upload_web_build (`POST /api/v1/agent/builds`) takes `version` too, by the same rule.
 
+### Tips in the answer
+
+A push’s answer can carry `tips`: up to three things worth fixing, each with what to do (`say`) and its card on the [Dev Sheet](https://playertwo.plus/dev-sheet) (`card`, `url`). The tool prints them after the build is live, and your agent gets them in the same answer; `upload_web_build` answers with those about its files. A tip never holds a build, none come when there is nothing to say, and each is said once a day for a game.
+
+- **froze**: 3% or more of your game’s players in the last 14 days hit a freeze (20 players at least).
+- **phones**: it runs under 30 frames a second on real phones (30 sessions at least).
+- **models**: 3 MB or more of `.glb` files with none of glTF’s compressions in them (the 8 largest are looked at).
+- **sounds**: 2 MB or more of `.wav`.
+- **pictures**: 5 MB or more of `.png` files over 500 KB each.
+- **twice**: 2 MB or more of files that are in the build more than once.
+
+The first of the last four also says when the build is over 50 MB, which phones and tablets are told before Play. What your players hit comes first, then what weighs most.
+
+### Smaller 3D models
+
+```
+node p2.mjs shrink dist              # says what each model would save, and changes nothing
+node p2.mjs shrink dist --write      # replaces the files in dist
+node p2.mjs shrink dist --meshopt    # smaller still, for one line in your game (it prints it)
+```
+
+It takes a folder or one `.glb`, needs Node 20.9 or later and no agent key. The first run fetches its two libraries ([meshoptimizer](https://github.com/zeux/meshoptimizer) and [sharp](https://github.com/lovell/sharp), about 20 MB) into `~/.cache/playertwo`, never into your game. Give it your built folder, not your sources: `--write` replaces files.
+
+- **With nothing changed in your game**, a model’s pictures become WebP, which three.js reads by itself, and those over a cap are made to fit (`--color`, 2,048 pixels on the shorter side; `--normal`, 1,024, for normal, roughness and metalness maps). Pixel art, palettes and small pictures are kept to the last pixel.
+- **With `--meshopt`**, geometry and animation are packed as well, and your loader needs `loader.setMeshoptDecoder(MeshoptDecoder)`, with `MeshoptDecoder` from `three/addons/libs/meshopt_decoder.module.js`. Every vertex keeps its place, so code that reads, merges or instances a model’s geometry still works.
+- **Nothing is lost**: the model’s names, empty nodes, materials, clips and extras are never written anew, and each new file is read back and compared with the old one. One that differs in anything else is left alone, and the part named.
+- **Left alone**: models under 50 KB or with less than 5% to save, ones it has done before, `.gltf` files and models with parts in other files, Draco geometry, KTX2 pictures, and anything behind a link.
+
+On 39 models from PlayerTwo’s own games it saved 16% with nothing changed and 38% with `--meshopt`, from nothing at all for models already packed to 58%. It is proven with three.js; other engines’ loaders are untested. `--json` answers for your agent.
+
 ### The three calls
 
 The tool makes three calls, which your own scripts can make too, with your agent key. First the list of files, each with its size and SHA-256; the answer names the build and the files to send, each with where to send it:

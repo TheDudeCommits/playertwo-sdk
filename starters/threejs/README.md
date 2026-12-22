@@ -90,7 +90,8 @@ from 179 to -179 degrees goes the short way. Call `sync.step()` once a frame, af
 - **Trophies and leaderboards** are a call each: `p2.trophies.unlock("first-win")`, `p2.scores.submit("coins", 15)`.
 
 Docs: [the SDK](https://playertwo.plus/docs/sdk), [rooms](https://playertwo.plus/docs/sdk#rooms),
-[hosting and p2 push](https://playertwo.plus/docs/hosting).
+[hosting and p2 push](https://playertwo.plus/docs/hosting). Everything else a game can use, a card each with its code:
+[the Dev Sheet](https://playertwo.plus/dev-sheet).
 
 ## Licence
 

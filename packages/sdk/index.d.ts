@@ -81,6 +81,10 @@ export interface Game {
 export interface LocalOptions {
   trophies?: { key: string; name?: string; how?: string; tier?: number; hidden?: boolean }[];
   addons?: { key: string; name?: string; about?: string; price?: number; owned?: boolean }[];
+  /** The stand-in's store: what p2.store.list, buy and ownership answer there (nothing is charged). */
+  products?: { key: string; kind?: string; name?: string; about?: string; price?: number; qty?: number; firstPurchase?: boolean }[];
+  /** p2.brought there: a made-up friend (true), or your own words for one. Left out, nobody brought the player. */
+  brought?: boolean | { by?: { id?: string; handle?: string; name?: string }; via?: "clip" | "link"; clip?: string; at?: number; reward?: "waiting" | "sign-up" | "given" | "none" };
   params?: Record<string, string>;
   /** The stand-in's feeds, by name: what p2.feeds.get answers there (unsigned: sig null). */
   feeds?: Record<string, { body?: Json } | { items: Json[] }>;
@@ -1095,7 +1099,7 @@ export interface Room {
   /** Leave for good (your seat goes to someone else). */
   leave(): void;
   /** Send `target`'s fields `rate` times a second on the fast lane, and move bound objects to where their players were. */
-  sync(target: object, options: SyncOptions): Sync;
+  sync(target: object, options?: SyncOptions): Sync;
   /** A scripted room's objects (room.objects in room.js: what its code moves), drawn smoothly. */
   objects(options?: ObjectsOptions): RoomObjects;
   /** The room's empty seats given to bots now (n at most), by the host's page in a room without code (room.js calls

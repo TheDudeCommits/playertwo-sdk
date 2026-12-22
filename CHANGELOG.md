@@ -2,6 +2,14 @@
 
 Every change to the SDK (its runtime at https://playertwo.plus/sdk/v1.js, the npm packages and the engines' bridges), newest first, as PlayerTwo's public changelog has it (https://playertwo.plus/changelog, which also has the platform's and PlayerTwo DB's). The runtime is served from one address and changes for every game the day it ships; the npm package carries its types and README.
 
+## 2026-12-22
+
+- **Players' clips of your game reach more people** (improved). Clips players share from a game with Clip it on now show in PlayerTwo's clips feed on the web too, with your game's cover and a Play or Buy button on each. Nothing to change in your game.
+- **Skills for your coding agent** (new). 45 guides your agent can read before it builds: every part of PlayerTwo (saves, rooms, trophies, the store, releasing) and the craft of a game (feel, menus, speed, phones, enemies, maps, netcode, light, sound, trailers and six art styles). One command adds them to Claude Code, Codex, Cursor and others: npx skills add TheDudeCommits/playertwo-sdk. They're free, under the MIT licence.
+- **Shrink your 3D models** (new). A new command, node p2.mjs shrink <folder>, makes the .glb models in your build smaller and checks each is still the same model: every name, empty node, material and clip is kept. It says what it would save and changes nothing until you add --write. On 39 models from our own games it saved 16% with nothing changed in the game, and 38% with one line added to the loader (--meshopt). Proven with three.js.
+- **Tips with every push** (new). When you or your agent push a build, the answer now says up to three things worth fixing: 3D models with no compression, .wav sounds, very large pictures, the same file in it twice, freezes your players hit, and slow play on phones. Each comes with what to do and a link to its card on the Dev Sheet. A tip never holds a build. Download p2.mjs again to see them in your terminal.
+- **A page for every Dev Sheet card** (improved). Each card on the Dev Sheet now has its own page you can link to and search for, with its code, its prompt for your agent and how to try it (playertwo.plus/dev-sheet/rooms, for example). The sheet is linked from your studio, from Submit and from the tools, and on phones the language tabs above a card's code no longer overlap.
+
 ## 2026-12-21
 
 - **Bots in Unity and Godot rooms** (improved). Unity games can now fill a match with bots, as web and Godot games can: set BotsAfter (seconds) and BotsReplace in P2RoomOptions. A bot joins like a player and is marked as a bot. New in both Unity and Godot: room.BotsAt (bots_at() in Godot) tells you when the bots are coming, for a countdown, and room.Fill() (fill()) seats them right away, for a "Play now" button. Your room.js moves them.

@@ -1,0 +1,41 @@
+{
+  "draft": {
+    "kind": "store",
+    "title": "Lantern Run",
+    "tagline": "Carry the last light through a forest that moves",
+    "pitch": "You carry a lantern through a forest that rearranges itself. Jump the roots, pass the candles before your light goes out, and beat yesterday's distance. A run takes about three minutes.",
+    "more": "Every day has its own forest, the same for everyone, with its own leaderboard. Sixteen trophies, from your first candle to a run in the dark.",
+    "genres": ["Arcade", "Platformer"],
+    "modes": ["Single-player", "Daily run"],
+    "platforms": ["Browser"],
+    "controller": "full",
+    "orientation": "landscape",
+    "graphics": "",
+    "age": "all",
+    "content": ["Frightening scenes"],
+    "languages": [{ "lang": "English", "ui": true, "audio": false, "subs": false }],
+    "access": ["Remappable controls", "Separate volume controls"],
+    "agentNotes": {
+      "controls": "Space, a click or a tap jumps; hold it to jump higher. P pauses.",
+      "goals": "Carry the lantern as far as you can. It dims all the time; passing a candle lights it again. A run ends when it goes out."
+    },
+    "clip": "<the trailer's address, from upload_media>",
+    "art": "<the key art's address, from upload_media>",
+    "shots": ["<up to 8 addresses, from upload_media>"],
+    "sound": true,
+    "build": "<the address upload_web_build answers>",
+    "name": "LANTERN RUN",
+    "font": { "google": "Rubik Mono One", "weight": 400 },
+    "glow": "#ffb347",
+    "features": [
+      { "text": "A forest that rearranges itself on every run", "art": "<optional, 16:9>" },
+      { "text": "One forest a day, the same for everyone, with its own board" }
+    ],
+    "multiplayer": "none",
+    "clips": true,
+    "price": 4.99,
+    "trial": 30,
+    "studio": "Small Fire Games"
+  },
+  "release": { "stand": "private" }
+}

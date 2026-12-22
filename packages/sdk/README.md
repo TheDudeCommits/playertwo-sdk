@@ -10,6 +10,8 @@ let players back a game while it is being made, paid to its developer stage by s
 hosted on PlayerTwo gets its own address on `playertwo.cc` and every service below through one account per player.
 
 - Docs: https://playertwo.plus/docs/sdk
+- The Dev Sheet, every call and tool as a card with its code: https://playertwo.plus/dev-sheet (for an agent:
+  https://playertwo.plus/dev-sheet.md)
 - Everything a game gets, with a link to its part of the docs: https://playertwo.plus/llms.txt
 - Source of these packages, examples and Markdown docs: https://github.com/TheDudeCommits/playertwo-sdk
 

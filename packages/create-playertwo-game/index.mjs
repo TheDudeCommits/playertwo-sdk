@@ -162,6 +162,7 @@ async function main() {
   out("");
   out("Your game's address (your-game) comes from submitting it at https://playertwo.plus/submit, and the agent key from");
   out(`your studio, under Agents. The rest is in ${here === "." ? "" : `${here}/`}README.md.`);
+  out("What to add next (trophies, cloud saves, voice, a shop), a card each with its code: https://playertwo.plus/dev-sheet");
 }
 
 await main();

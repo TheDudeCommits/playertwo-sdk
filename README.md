@@ -62,12 +62,24 @@ P2_AGENT_KEY=p2_agent_... node p2.mjs push dist --game your-game
 | [`packages/sdk`](./packages/sdk) | `playertwo-sdk` on npm: `init()` for bundled code, TypeScript types for the page (`index.d.ts`) and for a room's server code (`playertwo-sdk/room`, `room.d.ts`) |
 | [`packages/create-playertwo-game`](./packages/create-playertwo-game) | `npm create playertwo-game@latest my-game` |
 | [`starters/threejs`](./starters/threejs) | Press Start, the multiplayer Three.js + Vite starter it makes |
+| [`skills`](./skills) | 45 guides for coding agents that build games: `npx skills add TheDudeCommits/playertwo-sdk` |
 | [`engines/desktop`](./engines/desktop) | The PlayerTwo app's helpers for desktop games: Unity (`PlayerTwo.cs`), Godot 4 (`player_two.gd`), the Unreal Engine 5.3+ plugin (new, not compiled yet) and Electron; [how to use them](./engines/desktop/README.md) |
 | [`examples/trophies-and-leaderboard`](./examples/trophies-and-leaderboard) | One HTML file: a trophy and a leaderboard with the script tag |
 | [`examples/multiplayer-room`](./examples/multiplayer-room) | A room with `room.sync`, messages, shared state and a server-side `room.js` |
 | [`docs/`](./docs) | [getting started](./docs/getting-started.md), [every SDK call](./docs/sdk.md), [rooms](./docs/rooms.md), [in-game purchases](./docs/purchases.md), [hosting](./docs/hosting.md), [the CLI](./docs/cli.md), [agents and MCP](./docs/agents-and-mcp.md), [fees](./docs/fees.md) |
 | [`docs/reference`](./docs/reference) | The live docs as Markdown, word for word (made from the pages themselves): [every SDK call](./docs/reference/sdk.md), [a game on its own site](./docs/reference/sdk-connect.md), [avatars, travel and parties](./docs/reference/sdk-travel.md), [Unity and Godot](./docs/reference/sdk-engines.md), [hosting](./docs/reference/hosting.md), [webhooks](./docs/reference/webhooks.md) |
 | [`CHANGELOG.md`](./CHANGELOG.md) | Every change to the SDK, newest first |
+
+## For AI agents: skills
+
+```
+npx skills add TheDudeCommits/playertwo-sdk
+```
+
+45 guides in the [Agent Skills](https://agentskills.io) format, for Claude Code, Codex, Cursor and others. Your agent opens
+only the one it needs: `playertwo-start` picks. Thirteen are about PlayerTwo (the SDK, saves, rooms, trophies, the store,
+releasing, phones, engines), eighteen about the craft of a game (feel, menus, speed, enemies, maps, netcode, physics), and
+fourteen about how it looks, sounds and is filmed, six art styles among them. [The list](./skills/README.md).
 
 ## For AI agents: the MCP server
 
