@@ -64,6 +64,15 @@ the first two seconds. If not, mark later, or bring the camera closer at that mo
 
 ## 3. A recorder for players who make videos
 
+**Players can already record your game with no work from you.** The bar above every web game has Record, and an instant
+replay they can switch on for their last 15, 30 or 60 seconds. To leave your game out, set `"record": false` in the listing
+([limits](https://playertwo.plus/docs/sdk#record)). Two things make those recordings better:
+
+- Keep drawing while you are paused, if only the still scene. A game that draws nothing has no picture to begin with.
+- Leave Alt+Shift+R and Alt+Shift+S free. If your game needs them, call `preventDefault()` on the key and it is yours.
+
+Add `p2.creator` when you want a Record button of your own, with a hook, a layout and a face cam already set.
+
 ```js
 recordButton.hidden = !p2.creator.available();
 recordButton.onclick = async () => {                                      // from their press

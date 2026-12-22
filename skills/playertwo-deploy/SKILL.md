@@ -33,12 +33,16 @@ there for you and your testers only.
 Half of all failed releases are the wrong folder. Run the checker on what you are about to send:
 
 ```
-node predeploy.mjs dist
+curl -fsSLO https://playertwo.plus/cli/p2.mjs
+node p2.mjs check dist --json
 ```
 
-It finds: no `index.html`; the project's source in place of its build; files the page asks for that aren't there, or are
-there in other capitals (works on a Mac, 404 on a server); secret keys; `.env` files; and what weighs most. The file is
-`helpers/predeploy.mjs`. The usual right folders:
+It needs no key and no network. It finds: no `index.html`; the project's source in place of its build; files the page asks
+for that aren't there, or are there in other capitals (works on a Mac, 404 on a server); addresses on your own computer;
+secret keys; what is over a limit; and settings to turn on. Each find has its `id`, `level`, `file`, `line` and `fix`; an
+error ends with exit code 1. Every push runs it first and stops at an error with nothing sent. Fix the find: `--ignore <id>`
+is for one you have looked at and know is wrong, `--force` for a push that can't wait
+([every find](https://playertwo.plus/docs/hosting#check)). The usual right folders:
 
 | Made with | Push |
 | --- | --- |
@@ -54,7 +58,6 @@ Then play the built folder itself once, from a plain file server. `npm run dev` 
 ## 2. Push
 
 ```
-curl -fsSLO https://playertwo.plus/cli/p2.mjs
 P2_AGENT_KEY=... node p2.mjs push dist --game your-game --version 1.4.0 --note "Faster loading, new arena" --testers
 ```
 

@@ -55,7 +55,7 @@ With Connect on, everything in your studio’s services works for your game as f
 
 Your game and PlayerTwo’s page find each other with `postMessage`, each checking who the other is, and then talk over a private channel:
 
-- The SDK says hello only to a PlayerTwo page: playertwo.plus, demo.playertwo.plus, or the PlayerTwo the SDK file came from. It reads the page around it from `location.ancestorOrigins`, or from `document.referrer` where a browser has no such list, and addresses its hello to exactly that origin. Framed by anything else, it says nothing.
+- The SDK says hello only to a PlayerTwo page: playertwo.plus, db.playertwo.plus (since December 22, 2026), demo.playertwo.plus, or the PlayerTwo the SDK file came from. It reads the page around it from `location.ancestorOrigins`, or from `document.referrer` where a browser has no such list, and addresses its hello to exactly that origin. Framed by anything else, it says nothing.
 - PlayerTwo’s page answers a hello only when it comes from your game’s own frame (`event.source`) and from the origin your game plays at (`event.origin`), and addresses every answer to that origin, never to `"*"`. A page your game moves to at another origin isn’t answered; the console says why.
 - Its answer carries who is playing (`p2.player`), the params of the invite they came by (`p2.params`), and a `MessageChannel` port. Every call after that goes over the port, each with its own nonce. The play session’s token stays in PlayerTwo’s page: your game never holds it, and doesn’t need it.
 - When there’s no session to give, `init()` rejects with a code: `signed-out` (the player isn’t signed in), `not-yours` (they haven’t added or bought it), `not-connected` (Connect is off). Play on as a guest.

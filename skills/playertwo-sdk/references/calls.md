@@ -31,7 +31,7 @@ The last column is the skill that covers it.
 | --- | --- | --- |
 | `p2.trophies.list()`, `.unlock(key)` | Trophies | progress |
 | `p2.stats.get(key)`, `.set(key, n)`, `.add(key, n)` | Whole numbers kept for each player | progress |
-| `p2.scores.submit(board, value)`, `.list(board, options)`, `.challenge(board)` | Leaderboards, "Beat my score" links | progress |
+| `p2.scores.submit(board, value, { stats, tags })`, `.list(board, options)`, `.runs(board, options)`, `.challenge(board)` | Leaderboards, "Beat my score" links | progress |
 | `p2.saves.list()`, `.get(slot)`, `.put(slot, data, { version })`, `.delete(slot)`, `.import(code)` | Cloud saves | saves |
 | `p2.studio.saves.get(slot)`, `.set(slot, text, { rev })`, `.list()`, `.on("change", fn)` | Saves shared by a studio's games | saves |
 
@@ -71,6 +71,8 @@ The last column is the skill that covers it.
 
 | Call | For | Skill |
 | --- | --- | --- |
+| `p2.music.available()`, `.open({ tab })`, `.now()`, `.on("change", fn)` | The player's own music over the game: radio, songs, files, YouTube links | audio |
+| `p2.music.stations({ q, tag })`, `.search(words)`, `.play(row)`, `.pause()`, `.next()`, `.previous()`, `.stop()`, `.volume(level)`, `.duck(level, ms)`, `.favourites()`, `.favourite(row, on)` | A radio of your game's own | audio |
 | `p2.device.get()` | A quality tier: `low`, `mid` or `high` | phone |
 | `p2.screen.edges(true)` | Use the whole screen; what is under the notch | phone |
 | `p2.touch.controls(options)`, `.device()` | A stick and buttons | phone |

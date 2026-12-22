@@ -21,6 +21,7 @@ some of them read. Spend your time in that order.
 | `pitch`, `more` | Up to 700 each | What a session is like, then what keeps you playing |
 | `features` | Up to 6, each up to 90 characters with a wide picture or video | One fact each. Whole sentences |
 | `genres`, `modes` | Up to 10 each; a card shows the first four | The one people search for goes first |
+| `engine`, `aiTools` | One engine; up to 12 tools, 24 characters each | What you really used. Players and developers find games by them |
 
 Trailer and pictures have skills of their own: `playertwo-capture`, `playertwo-trailer`.
 

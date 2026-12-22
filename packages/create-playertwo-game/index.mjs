@@ -11,7 +11,7 @@ import { lstat, mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-const VERSION = "0.1.4";
+const VERSION = "0.1.5";
 const LIMITS = { files: 200, bytes: 20 * 1024 ** 2 };
 const SKIP = new Set([".DS_Store", "Thumbs.db", "desktop.ini", ".git", ".svn", ".hg", "__MACOSX"]);
 

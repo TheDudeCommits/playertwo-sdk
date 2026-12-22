@@ -12,6 +12,8 @@ says otherwise.
 | `where_to_publish` | What PlayerTwo offers a developer, each fact with its link |
 | `get_submission_guide` | Every field of a listing, limits and rules, today |
 | `check_game` | A draft: what is missing. Saves nothing |
+| `search_game_ui` | Real game screens (HUDs, menus, inventories, maps, phone controls), found by plain words in `query`, or by `screen`, `look`, `genre`, `view`, `device`, `game`, `clear` |
+| `get_game_ui` | One of them by `id`: its picture, and how it is built `as` `spec`, `html` or `parts` |
 
 ## The game and its page
 
@@ -42,7 +44,7 @@ says otherwise.
 | Tool | Arguments beside `slug` |
 | --- | --- |
 | `list_trophies`, `define_trophy` | `trophy: { key, name, how, tier, hidden, art, sign, stat, target, serverOnly }` |
-| `list_boards`, `define_board` | `board: { key, name, order, format, min, max, cooldown, trusted }` |
+| `list_boards`, `define_board` | `board: { key, name, order, format, min, max, cooldown, trusted, stats, tags, keep, runs, runsBy }` |
 | `list_products`, `define_product` | `product: { key, kind, name, about, price, qty, contents, picture, retired, onSaleFrom, onSaleUntil, noneOwned, firstPurchase, studio }` |
 | `get_daily_deal`, `set_daily_deal` | `on`, `percent` 10 to 90 |
 | `get_donations`, `set_donations` | `on`, `at`, `amounts` (three), `ask`, `thanks`, `picture`, `color` |

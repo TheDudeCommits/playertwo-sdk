@@ -97,6 +97,33 @@ const { rows, me } = await p2.scores.list("time-attack", { around: "me" });
 Show the board **around the player**, and friends first (`{ friends: true }`). Rank 4,812 against the world's best says
 "give up". Three places below a friend says "once more".
 
+### Figures, splits and past runs
+
+One number hides the run. Let a board show what made it, and split it where runs can't be compared.
+
+```json
+{ "key": "arena", "name": "Arena", "order": "high", "format": "points",
+  "stats": [{ "key": "kills", "name": "Kills", "format": "number" }, { "key": "acc", "name": "Accuracy", "format": "percent" }],
+  "tags": [{ "key": "map", "name": "Map", "values": [{ "key": "docks", "name": "Docks" }, { "key": "mines", "name": "Mines" }] }],
+  "keep": "runs", "runs": 10, "runsBy": "last" }
+```
+
+```js
+const s = await p2.scores.submit("arena", 4200, { stats: { kills: 31, acc: 62.5 }, tags: { map: "docks" } });
+if (s.view?.new) showBestOn("Docks", s.view.rank);       // first on this map can be nearer than first of all
+await p2.scores.list("arena", { tags: { map: "docks" }, around: "me" });
+await p2.scores.runs("arena", { limit: 5 });             // the player's own past runs; nobody else sees them
+```
+
+- **Figures** (`stats`, up to 8): two or three that explain the score. A phone shows two, the rest on a press.
+- **Splits** (`tags`, up to 3 of 24 values, 1,000 views a board): only where a fair fight needs one. Four players split over
+  thirty maps is thirty empty boards.
+- **`keep`**: `best`, `runs` (1 to 50 of each player's, last or best) or `total` (scores added up: hours, distance, coins
+  over a career). A board with players on it can't change to or from `total`: decide first.
+- A figure or split the board doesn't have is refused in a test session and dropped in play (`s.dropped` names it). Play one
+  whole run in a test session before you publish.
+- `room.score` sends the score alone for now. On a trusted board, send figures and splits from your own server.
+
 ## 5. Beat my score
 
 A link that opens your game with their score as the target. Put the button beside a new best.

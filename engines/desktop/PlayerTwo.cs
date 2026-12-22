@@ -104,10 +104,27 @@ namespace PlayerTwoSdk
         public static Task<Dictionary<string, object>> SetStat(string key, long value) { return CallObject("stats.set", key, value); }
         public static Task<Dictionary<string, object>> AddStat(string key, long by = 1) { return CallObject("stats.add", key, by); }
         public static Task<Dictionary<string, object>> SubmitScore(string board, long value) { return CallObject("scores.submit", board, value); }
-        public static Task<Dictionary<string, object>> Scores(string board, string around = null, bool friends = false, int limit = 10)
+        /// <summary>stats: the figures the board shows beside a score (kills: 31); tags: what it is split by (mode: "duo").</summary>
+        public static Task<Dictionary<string, object>> SubmitScore(string board, long value, Dictionary<string, object> stats, Dictionary<string, object> tags = null)
+        {
+            var with = new Dictionary<string, object>();
+            if (stats != null) with["stats"] = stats;
+            if (tags != null) with["tags"] = tags;
+            return CallObject("scores.submit", board, value, with);
+        }
+        /// <summary>The player's own past runs, on a board that keeps them.</summary>
+        public static Task<Dictionary<string, object>> Runs(string board, int limit = 50, Dictionary<string, object> tags = null)
+        {
+            var o = new Dictionary<string, object> { { "limit", limit } };
+            if (tags != null) o["tags"] = tags;
+            return CallObject("scores.runs", board, o);
+        }
+        /// <summary>tags: one view of a split board (map: "docks").</summary>
+        public static Task<Dictionary<string, object>> Scores(string board, string around = null, bool friends = false, int limit = 10, Dictionary<string, object> tags = null)
         {
             var o = new Dictionary<string, object> { { "friends", friends }, { "limit", limit } };
             if (around != null) o["around"] = around;
+            if (tags != null) o["tags"] = tags;
             return CallObject("scores.list", board, o);
         }
         public static Task<Dictionary<string, object>> Saves() { return CallObject("saves.list"); }

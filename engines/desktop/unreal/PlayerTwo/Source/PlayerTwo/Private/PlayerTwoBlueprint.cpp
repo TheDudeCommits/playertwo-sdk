@@ -155,9 +155,19 @@ UPlayerTwoCall* UPlayerTwoCall::SubmitScore(UObject* WorldContextObject, const F
 	return Make(WorldContextObject, [Board, Value](UPlayerTwoSubsystem& P) { return P.SubmitScore(Board, Value); });
 }
 
-UPlayerTwoCall* UPlayerTwoCall::Scores(UObject* WorldContextObject, const FString& Board, const FString& Around, bool bFriends, int32 Limit)
+UPlayerTwoCall* UPlayerTwoCall::SubmitScoreWith(UObject* WorldContextObject, const FString& Board, int64 Value, const TMap<FString, double>& Stats, const TMap<FString, FString>& Tags)
 {
-	return Make(WorldContextObject, [Board, Around, bFriends, Limit](UPlayerTwoSubsystem& P) { return P.Scores(Board, Around, bFriends, Limit); });
+	return Make(WorldContextObject, [Board, Value, Stats, Tags](UPlayerTwoSubsystem& P) { return P.SubmitScoreWith(Board, Value, Stats, Tags); });
+}
+
+UPlayerTwoCall* UPlayerTwoCall::ScoreRuns(UObject* WorldContextObject, const FString& Board, const TMap<FString, FString>& Tags, int32 Limit)
+{
+	return Make(WorldContextObject, [Board, Tags, Limit](UPlayerTwoSubsystem& P) { return P.ScoreRuns(Board, Limit, Tags); });
+}
+
+UPlayerTwoCall* UPlayerTwoCall::Scores(UObject* WorldContextObject, const FString& Board, const FString& Around, const TMap<FString, FString>& Tags, bool bFriends, int32 Limit)
+{
+	return Make(WorldContextObject, [Board, Around, Tags, bFriends, Limit](UPlayerTwoSubsystem& P) { return P.Scores(Board, Around, bFriends, Limit, Tags); });
 }
 
 UPlayerTwoCall* UPlayerTwoCall::Saves(UObject* WorldContextObject)

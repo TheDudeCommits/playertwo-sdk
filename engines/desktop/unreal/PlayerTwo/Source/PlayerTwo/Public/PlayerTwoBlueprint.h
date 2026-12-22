@@ -64,9 +64,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Submit Score"))
 	static UPlayerTwoCall* SubmitScore(UObject* WorldContextObject, const FString& Board, int64 Value);
 
-	/** A leaderboard: Around "me" or "top" (empty for the top), only friends, up to Limit rows. */
-	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Scores"))
-	static UPlayerTwoCall* Scores(UObject* WorldContextObject, const FString& Board, const FString& Around, bool bFriends = false, int32 Limit = 10);
+	/** A score with the figures the board shows beside it (Stats) and what it is split by (Tags). */
+	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", AutoCreateRefTerm = "Stats,Tags", DisplayName = "PlayerTwo Submit Score With"))
+	static UPlayerTwoCall* SubmitScoreWith(UObject* WorldContextObject, const FString& Board, int64 Value, const TMap<FString, double>& Stats, const TMap<FString, FString>& Tags);
+
+	/** A leaderboard: Around "me" or "top" (empty for the top), only friends, up to Limit rows; Tags for one view of a
+	    split board ("map", "docks"). */
+	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", AutoCreateRefTerm = "Tags", DisplayName = "PlayerTwo Scores"))
+	static UPlayerTwoCall* Scores(UObject* WorldContextObject, const FString& Board, const FString& Around, const TMap<FString, FString>& Tags, bool bFriends = false, int32 Limit = 10);
+
+	/** The player's own past runs on a board that keeps them (Limit 0: all it keeps). */
+	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", AutoCreateRefTerm = "Tags", DisplayName = "PlayerTwo Score Runs"))
+	static UPlayerTwoCall* ScoreRuns(UObject* WorldContextObject, const FString& Board, const TMap<FString, FString>& Tags, int32 Limit = 0);
 
 	UFUNCTION(BlueprintCallable, Category = "PlayerTwo", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "PlayerTwo Saves"))
 	static UPlayerTwoCall* Saves(UObject* WorldContextObject);

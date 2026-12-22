@@ -110,6 +110,7 @@ _The SDK from C#_
 | [Stats](https://playertwo.plus/docs/sdk#call-stats) | `P2.Stats.All(r => ...) · P2.Stats.Get("kills", r => ...)` | Every stat, or one (a number). |
 | [Change a stat](https://playertwo.plus/docs/sdk#call-stats) | `P2.Stats.Set("kills", 9) · P2.Stats.Add("kills", 1)` | `{ stats, unlocked }` |
 | [Leaderboards](https://playertwo.plus/docs/sdk#call-scores) | `P2.Scores.Submit("time-attack", 83.4) · P2.Scores.List("time-attack", r => ..., "me")` | `{ rank, total, best, ... } · { rows, total, me }` |
+| [Columns, splits, past runs](https://playertwo.plus/docs/sdk#rich-boards) | `P2.Scores.Submit("arena", 4200, new() { { "kills", 31 } }, new() { { "map", "docks" } }) · P2.Scores.List("arena", r => ..., tags: new() { { "map", "docks" } }) · P2.Scores.Runs("arena", r => ...)` | `{ stats, tags, view, ... } · { rows, total, me } · { rows, total }` |
 | [Saves](https://playertwo.plus/docs/sdk#call-saves) | `P2.Saves.List(r => ...) · P2.Saves.Get("slot-1", r => r.SaveText())` | Slots; a save’s text (or `r.SaveBytes()`, `P2.save_bytes(result)`). |
 | [Keep a save](https://playertwo.plus/docs/sdk#call-saves) | `P2.Saves.Put("slot-1", text, version: 3) · P2.Saves.Delete("slot-1")` | Text or bytes (and in GDScript a Dictionary as JSON), up to 1 MB. |
 | [Presence](https://playertwo.plus/docs/sdk#call-presence) | `P2.Presence.Set("Chapter 3", join)` | The line friends see; join: what they join you with. |
@@ -276,6 +277,7 @@ _The SDK from GDScript_
 | [Stats](https://playertwo.plus/docs/sdk#call-stats) | `await P2.stats_get() · await P2.stats_get("kills")` | Every stat, or one (a number). |
 | [Change a stat](https://playertwo.plus/docs/sdk#call-stats) | `await P2.stats_set("kills", 9) · await P2.stats_add("kills")` | `{ stats, unlocked }` |
 | [Leaderboards](https://playertwo.plus/docs/sdk#call-scores) | `await P2.scores_submit("time-attack", 83.4) · await P2.scores_list("time-attack", "me")` | `{ rank, total, best, ... } · { rows, total, me }` |
+| [Columns, splits, past runs](https://playertwo.plus/docs/sdk#rich-boards) | `await P2.scores_submit("arena", 4200, {"kills": 31}, {"map": "docks"}) · await P2.scores_list("arena", "top", false, 10, {"map": "docks"}) · await P2.scores_runs("arena")` | `{ stats, tags, view, ... } · { rows, total, me } · { rows, total }` |
 | [Saves](https://playertwo.plus/docs/sdk#call-saves) | `await P2.saves_list() · P2.save_text(await P2.saves_get("slot-1"))` | Slots; a save’s text (or `r.SaveBytes()`, `P2.save_bytes(result)`). |
 | [Keep a save](https://playertwo.plus/docs/sdk#call-saves) | `await P2.saves_put("slot-1", state, 3) · await P2.saves_delete("slot-1")` | Text or bytes (and in GDScript a Dictionary as JSON), up to 1 MB. |
 | [Presence](https://playertwo.plus/docs/sdk#call-presence) | `await P2.presence_set("Chapter 3", join)` | The line friends see; join: what they join you with. |
@@ -376,10 +378,10 @@ Others run inside the SDK in your game’s page, not in PlayerTwo’s, so neithe
 - **The loading bar and bug reports**: `loading.progress` (`loading.done` is in the files) and `bugs.context`.
 - **Which build is playing**: `p2.build` (its id, `live()` and `onNewer`), which needs the page’s own build.
 - **What Init knows but doesn’t hand on**: `p2.brought`, `p2.studio`’s id and player, and `p2.app`.
-- **Events the files don’t pass on**: `friend-request`, `friend-added`, `ad` (an ad showing) and `p2.studio.saves.on`.
+- **Events the files don’t pass on**: `friend-request`, `friend-added`, `ad` (an ad showing), `p2.studio.saves.on` and `p2.music.on` (ask `music.now`).
 - **What needs the player’s press**, which the SDK checks in your page: a rewarded ad (`ads.rewarded`), and sending or answering a friend request.
 
-**By its name**: `P2.Call(name, args, cb)` and `P2.call_sdk(name, args)` send a call straight to PlayerTwo’s page, with its arguments as a JSON array, and give you what the page answers, before the SDK shapes it. They reach the rest: `calls.run`, `scores.challenge`, `saves.import`, `gameplay.won`, `gameplay.made`, `report`, `clips.offer`, `camera.available`, `screen.edges`, `ads.available`, `ads.break`, `friends.status`, `friends.requests` and `studio.saves.get`, `.set` and `.list`. `p2.reload()` goes by the page’s name for it, `player.reload`.
+**By its name**: `P2.Call(name, args, cb)` and `P2.call_sdk(name, args)` send a call straight to PlayerTwo’s page, with its arguments as a JSON array, and give you what the page answers, before the SDK shapes it. They reach the rest: `calls.run`, `scores.challenge`, `saves.import`, `gameplay.won`, `gameplay.made`, `report`, `clips.offer`, `camera.available`, `screen.edges`, `ads.available`, `ads.break`, `friends.status`, `friends.requests`, `studio.saves.get`, `.set` and `.list`, and [music](https://playertwo.plus/docs/sdk#music): `music.available`, `music.open` (`[{}]`), `music.play` (`[{"tag":"jazz"}]`, or an `id`), `music.pause`, `.next`, `.previous`, `.stop`, `.volume` (`[0.5]`), `.duck` (`[0.3, 4000]`), `.now` and `.stations`. `p2.reload()` goes by the page’s name for it, `player.reload`.
 
 ## How it works
 

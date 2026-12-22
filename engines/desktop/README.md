@@ -43,8 +43,9 @@ curl -s -X POST -H 'content-type: application/json' --data '{"method":"trophies.
 | `trophies.unlock` | key | earns a trophy; the app shows the toast over the game |
 | `stats.get` | | the player's stats in this game |
 | `stats.set` / `stats.add` | key, number | sets a stat, or adds to it (by 1 if no number) |
-| `scores.submit` | board, value | a score on one of the game's leaderboards |
-| `scores.list` | board, `{around: "me" or "top", friends, limit}` | a leaderboard |
+| `scores.submit` | board, value, `{stats, tags}` (optional) | a score on one of the game's leaderboards, with the figures it shows (`{"kills": 31}`) and what it is split by (`{"mode": "duo"}`) |
+| `scores.list` | board, `{around: "me" or "top", friends, limit, tags}` | a leaderboard, whole or one view of a split one |
+| `scores.runs` | board, `{limit, tags}` | the player's own past runs, on a board that keeps them |
 | `saves.list` / `saves.get` / `saves.put` / `saves.delete` | slot; for a put, the data as base64 and `{version}` (optional) | small saves kept by PlayerTwo (up to 8 of 1 MB): [Cloud saves](#cloud-saves) |
 | `store.list` | `{coming: true}` (optional) | what the game sells, and what the player has of it; `coming` lists those whose sale is still ahead too |
 | `store.owned` | | what the player owns of the game's products |

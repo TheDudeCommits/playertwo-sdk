@@ -1,6 +1,6 @@
 {
   "name": "create-playertwo-game",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Start a multiplayer browser game for PlayerTwo (playertwo.plus) in one command: a Three.js + Vite starter with rooms, server-side room.js and the PlayerTwo SDK. npm create playertwo-game@latest",
   "keywords": [
     "create",

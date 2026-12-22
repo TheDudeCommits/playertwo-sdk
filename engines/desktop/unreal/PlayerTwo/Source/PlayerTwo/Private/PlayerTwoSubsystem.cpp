@@ -181,7 +181,48 @@ TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::SubmitScore(const FString& Board,
 	return Call(TEXT("scores.submit"), { PlayerTwoPrivate::JsonString(Board), PlayerTwoPrivate::JsonNumber((double)Value) });
 }
 
-TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::Scores(const FString& Board, const FString& Around, bool bFriends, int32 Limit)
+/* what a score is split by, on an object of options; nothing for none */
+static void SetTags(const TSharedRef<FJsonObject>& O, const TMap<FString, FString>& Tags)
+{
+	if (Tags.Num() > 0)
+	{
+		const TSharedRef<FJsonObject> T = MakeShared<FJsonObject>();
+		for (const TPair<FString, FString>& Tag : Tags)
+		{
+			T->SetStringField(Tag.Key, Tag.Value);
+		}
+		O->SetObjectField(TEXT("tags"), T);
+	}
+}
+
+TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::SubmitScoreWith(const FString& Board, int64 Value, const TMap<FString, double>& Stats, const TMap<FString, FString>& Tags)
+{
+	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+	if (Stats.Num() > 0)
+	{
+		const TSharedRef<FJsonObject> S = MakeShared<FJsonObject>();
+		for (const TPair<FString, double>& Stat : Stats)
+		{
+			S->SetNumberField(Stat.Key, Stat.Value);
+		}
+		O->SetObjectField(TEXT("stats"), S);
+	}
+	SetTags(O, Tags);
+	return Call(TEXT("scores.submit"), { PlayerTwoPrivate::JsonString(Board), PlayerTwoPrivate::JsonNumber((double)Value), PlayerTwoPrivate::JsonObjectOf(O) });
+}
+
+TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::ScoreRuns(const FString& Board, int32 Limit, const TMap<FString, FString>& Tags)
+{
+	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
+	if (Limit > 0)
+	{
+		O->SetNumberField(TEXT("limit"), (double)Limit);
+	}
+	SetTags(O, Tags);
+	return Call(TEXT("scores.runs"), { PlayerTwoPrivate::JsonString(Board), PlayerTwoPrivate::JsonObjectOf(O) });
+}
+
+TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::Scores(const FString& Board, const FString& Around, bool bFriends, int32 Limit, const TMap<FString, FString>& Tags)
 {
 	const TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
 	O->SetBoolField(TEXT("friends"), bFriends);
@@ -190,6 +231,7 @@ TFuture<FPlayerTwoAnswer> UPlayerTwoSubsystem::Scores(const FString& Board, cons
 	{
 		O->SetStringField(TEXT("around"), Around);
 	}
+	SetTags(O, Tags);
 	return Call(TEXT("scores.list"), { PlayerTwoPrivate::JsonString(Board), PlayerTwoPrivate::JsonObjectOf(O) });
 }
 

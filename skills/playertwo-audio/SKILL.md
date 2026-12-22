@@ -154,6 +154,25 @@ Playing 30 short sounds costs almost nothing. What costs: a reverb with a long i
 dozens of HRTF panners, decoding a long file during play (a stall of tens of milliseconds), and music held in memory:
 three minutes of stereo at 48 kHz unpacked is about 69 MB.
 
+## 11. The player's own music
+
+Players like to drive, build or fish to their own music. `p2.music.open()` puts PlayerTwo's panel over your game: world
+radio, songs, their files and their YouTube links ([music](https://playertwo.plus/docs/sdk#music)). PlayerTwo's page
+plays it, so your game loads nothing, and it goes on between levels.
+
+```js
+if (await p2.music.available()) musicButton.hidden = false;      // false in the iPhone app, embeds and cards on X
+musicButton.onclick = () => p2.music.open();                     // from a press, not by itself
+p2.music.on("change", (now) => { score.gain.value = now.playing ? 0 : 1; });   // your own score steps aside
+await p2.music.duck(0.3, 4000);                                  // a line of speech: turned down for 4 s
+```
+
+- Never start it by yourself: music can bring a streamer a claim. Offer the button, and let the player press.
+- Mute your own music while theirs plays, never your effects.
+- It is not in your mix, and not in players' clips. Don't time anything to it: the game can't hear it.
+- For a car radio of your own: `stations({ tag: "jazz" })`, then `play(row)`, `next()`, `volume(0.6)`. Show `by` beside
+  each title and link the title to `link`: the licence of the songs asks for it.
+
 ## Check
 
 - [ ] Sound on the title screen after one press, on a computer, an Android phone and an iPhone.

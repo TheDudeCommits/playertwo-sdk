@@ -67,6 +67,8 @@ console.log(p2.env, p2.player?.name, p2.player?.level);   // env: "p2" | "local"
 
 await p2.trophies.unlock("first-win");                      // the player sees the toast
 await p2.scores.submit("time-attack", 83400);               // a board you made in your studio
+await p2.scores.submit("arena", 4200, { stats: { kills: 31 }, tags: { mode: "duo", map: "docks" } });
+await p2.scores.list("arena", { tags: { map: "docks" } });  // one view of a split board
 await p2.stats.add("duels-won");
 await p2.saves.list();                                      // read before you write over a slot
 await p2.saves.put("slot-1", { level: 3 });
@@ -101,7 +103,7 @@ on("ready", (p2) => goLive(p2));   // only when PlayerTwo is found after init ga
 | --- | --- | --- |
 | Who is playing | `p2.player`, `p2.game`, `p2.me()` | [call-me](https://playertwo.plus/docs/sdk#call-me) |
 | Trophies, XP and levels | `p2.trophies.list()`, `p2.trophies.unlock(key)` | [call-trophies](https://playertwo.plus/docs/sdk#call-trophies) |
-| Leaderboards | `p2.scores.submit(board, value)`, `p2.scores.list(board, { around, friends, limit })` | [call-scores](https://playertwo.plus/docs/sdk#call-scores) |
+| Leaderboards | `p2.scores.submit(board, value, { stats, tags })`, `p2.scores.list(board, { around, friends, limit, tags })`, `p2.scores.runs(board, { limit, tags })` | [call-scores](https://playertwo.plus/docs/sdk#call-scores) |
 | "Beat my score" links from your leaderboard screen | `p2.scores.challenge(board)` | [challenges](https://playertwo.plus/docs/sdk#challenges) |
 | Stats | `p2.stats.get()`, `.get(key)`, `.set(key, n)`, `.add(key, n?)` | [call-stats](https://playertwo.plus/docs/sdk#call-stats) |
 | Cloud saves (8 slots, 1 MB each) | `p2.saves.list()`, `.get(slot)`, `.put(slot, data, { version })`, `.delete(slot)` | [call-saves](https://playertwo.plus/docs/sdk#call-saves) |
@@ -111,6 +113,7 @@ on("ready", (p2) => goLive(p2));   // only when PlayerTwo is found after init ga
 | In-game purchases | `p2.store.list({ coming })`, `.owned()`, `.access()`, `.sold(refs)`, `.buy(key)`, `.pay(chargeId)` | [purchases](https://playertwo.plus/docs/sdk#purchases) |
 | Donations to you | `p2.donate.available()`, `.open()`, `.button({ corner, parent })` | [donate](https://playertwo.plus/docs/sdk#donate) |
 | Moments to share, on your results screen | `p2.moments.offer()` | [moments](https://playertwo.plus/docs/sdk#moments) |
+| Music while they play: world radio, songs, their own files and their own YouTube links, played by PlayerTwo's page | `p2.music.open()` for PlayerTwo's panel; `.available()`, `.now()`, `.play()`, `.pause()`, `.next()`, `.previous()`, `.stop()`, `.volume()`, `.duck()`, `.stations()`, `.search()`, `.favourites()`, `.favourite()`, `.on("change", fn)` for your own | [music](https://playertwo.plus/docs/sdk#music) |
 | Ads PlayerTwo shows over your game: rewarded ones and breaks | `p2.ads.available()`, `.rewarded()`, `.break()`, `p2.on("ad", fn)` | [ads](https://playertwo.plus/docs/sdk#ads) |
 | Notifications from your game, to players who said yes | `p2.notify.ask({ why })`, `p2.notify.allowed()`; your server sends them | [notify](https://playertwo.plus/docs/sdk#notify) |
 | Presence | `p2.presence.set(line, { join })` | [call-presence](https://playertwo.plus/docs/sdk#call-presence) |
@@ -339,7 +342,8 @@ and `room.js`, see [create-playertwo-game](https://www.npmjs.com/package/create-
 
 1. Submit the game at https://playertwo.plus/submit with its web build: a zip of its folder (up to 5 GB unpacked,
    20,000 files, 512 MB a file), sent from your browser a file at a time, or one .html page. That gives it its
-   address, `your-game`. Playing from your own site is closed to new games.
+   address, `your-game`. Playing from your own site is closed to new games: one that
+   stays on its own site gets a free page on PlayerTwo DB and plays there from your site (https://db.playertwo.plus/list).
 2. Each update goes up the same way (a zip, from its page's editor in your studio), or pushed: make an agent key in your
    studio, under Agents.
 3. Push the build:
@@ -362,7 +366,8 @@ claude mcp add --transport http player-two https://playertwo.plus/api/mcp --head
 ```
 
 The first line is enough for the public tools, which need no key: `get_submission_guide` and `check_game`, and
-`search_games`, `list_games`, `get_game_facts`, `get_sdk_docs` and `where_to_publish`. Tools that change a game
+`search_games`, `list_games`, `get_game_facts`, `get_sdk_docs`, `where_to_publish`, `search_game_ui` and
+`get_game_ui` (real game screens to build a menu or a HUD from). Tools that change a game
 (submit it, edit its page, upload media and web builds, define trophies, leaderboards and products, roll back builds,
 post updates, read its rooms) need the player's agent key, made in their studio on playertwo.plus under Agents, or no
 key at all in a client that signs in (Claude's and ChatGPT's connectors, Claude Code, Cursor): the first time it calls

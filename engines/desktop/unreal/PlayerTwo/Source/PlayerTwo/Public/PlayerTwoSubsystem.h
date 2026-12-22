@@ -82,8 +82,14 @@ public:
 	TFuture<FPlayerTwoAnswer> SetStat(const FString& Key, int64 Value);
 	TFuture<FPlayerTwoAnswer> AddStat(const FString& Key, int64 By = 1);
 	TFuture<FPlayerTwoAnswer> SubmitScore(const FString& Board, int64 Value);
-	/** A leaderboard: Around "me" or "top" ("" for the top), only friends, up to Limit rows. */
-	TFuture<FPlayerTwoAnswer> Scores(const FString& Board, const FString& Around = FString(), bool bFriends = false, int32 Limit = 10);
+	/** A score with the figures the board shows beside it (Stats: "kills", 31) and what it is split by (Tags: "map",
+	    "docks"), as the board has them in your studio. */
+	TFuture<FPlayerTwoAnswer> SubmitScoreWith(const FString& Board, int64 Value, const TMap<FString, double>& Stats, const TMap<FString, FString>& Tags);
+	/** A leaderboard: Around "me" or "top" ("" for the top), only friends, up to Limit rows; Tags for one view of a split
+	    board ("map", "docks"). */
+	TFuture<FPlayerTwoAnswer> Scores(const FString& Board, const FString& Around = FString(), bool bFriends = false, int32 Limit = 10, const TMap<FString, FString>& Tags = TMap<FString, FString>());
+	/** The player's own past runs on a board that keeps them, up to Limit (0 for all it keeps). */
+	TFuture<FPlayerTwoAnswer> ScoreRuns(const FString& Board, int32 Limit = 0, const TMap<FString, FString>& Tags = TMap<FString, FString>());
 	TFuture<FPlayerTwoAnswer> Saves();
 	/** { slot, size, version, at, data }: the data is base64, so read it with the answer's GetSaveText or GetSaveBytes.
 	    An empty slot is refused with code "empty" (version 0). */

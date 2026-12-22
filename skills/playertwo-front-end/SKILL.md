@@ -9,6 +9,12 @@ license: MIT
 Screens have one job: get the player into play, and back into it. Count presses. Two from the title to moving is good,
 three is the most we accept.
 
+**Look at one that works first.** With PlayerTwo's MCP server connected (no key needed), `search_game_ui` finds real
+game screens by plain words ("inventory for a survival game", "a HUD that stays out of the way") and `get_game_ui` shows
+one and how it is built. Look at two or three, say which shape suits this game and why, then build it in the game's own
+words and art. Without MCP: `node p2.mjs ui "survival inventory" --json`, or
+`https://playertwo.plus/api/v1/ui?q=survival+inventory`.
+
 ## 1. The title
 
 - One main action, largest, already focused. Enter, Space, a click, a tap and the pad's south button all press it.

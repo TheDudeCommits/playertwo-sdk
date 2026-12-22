@@ -9,7 +9,7 @@ Documentation · Hosting
 
 # Hosting
 
-Your web game plays in PlayerTwo’s player. Hosted here, it gets its own address on playertwo.cc and needs no code changes; each update goes up as a zip, or with one command your deploy script can run. Playing from your own site is closed to new games: a game already played from its own site keeps it, and every update put live there is live here at once (PlayerTwo serves it through its own address, read from your site as it is, or your site plays in the player itself and [Connect](https://playertwo.plus/docs/sdk/connect) brings the rest). Back to [the documentation](https://playertwo.plus/docs).
+Your web game plays in PlayerTwo’s player. Hosted here, it gets its own address on playertwo.cc and needs no code changes; each update goes up as a zip, or with one command your deploy script can run. Playing here from your own site is closed to new games (a new one gets its page on [PlayerTwo DB](https://db.playertwo.plus/list), free, and [plays there from your site](https://playertwo.plus/docs/hosting#ways-embed)): a game already played from its own site keeps it, and every update put live there is live here at once (PlayerTwo serves it through its own address, read from your site as it is, or your site plays in the player itself and [Connect](https://playertwo.plus/docs/sdk/connect) brings the rest). Back to [the documentation](https://playertwo.plus/docs).
 
 1. **You push its folder** One command, or a zip. Only the files that changed go up.
 2. **It gets its own address** `your-game.playertwo.cc`, with its build at the top and the SDK put in its page for you.
@@ -17,7 +17,7 @@ Your web game plays in PlayerTwo’s player. Hosted here, it gets its own addres
 
 ## The two ways
 
-A new game is hosted here: **On your own site** is closed to new games (since November 27, 2026), and the submit form and the studio show it off. A game that already plays from its own site keeps it, and can change its address (its studio, its page’s quick edits) or move to hosting here (its card, under **Where it plays**); a game hosted here can’t move to its own site. Either way players find it on its page here and play it in PlayerTwo’s player.
+A new game is hosted here: **On your own site** is closed to new games (since November 27, 2026), and there the submit form and the studio lead to [PlayerTwo DB](https://db.playertwo.plus/list): the game stays on your site, gets a free page there with its own link, `db.playertwo.plus/game/your-game`, and plays in PlayerTwo’s player from it ([below](https://playertwo.plus/docs/hosting#ways-embed)). A game that already plays from its own site keeps it, and can change its address (its studio, its page’s quick edits) or move to hosting here (its card, under **Where it plays**); a game hosted here can’t move to its own site. Either way players find it on its page here and play it in PlayerTwo’s player.
 
 _What each way gives_
 
@@ -31,6 +31,19 @@ _What each way gives_
 | Selling it | Only its owners can play it. Nothing to build. | Your server checks who owns it. |
 | Trophies, leaderboards, friends, invites | Built in: a few SDK calls. | With Connect, the same calls. |
 | Serving it | PlayerTwo's, from a CDN. | Yours. |
+
+### A game that stays on your site
+
+Ask for its page at [db.playertwo.plus/list](https://db.playertwo.plus/list) with your site’s address ([what it takes](https://playertwo.plus/docs#dev-db-list)). The page’s **Play** opens your site in PlayerTwo’s player, for anyone at once, signed in or not, with a link to your site beside it, while all of this holds:
+
+- **It’s yours.** One line in your page’s `<head>`, `<meta name="playertwo-site" content="...">`, with your request’s own code: the form shows it as you ask, and your numbers page after. It has to be in the page as your server sends it (not added by a script), in its first 300 KB. Until it’s there, the page links to your site. Take it off, and it links out again.
+- **It may be framed.** No `X-Frame-Options`, and no `frame-ancestors` that leaves PlayerTwo out. If your site sends either, send this header: `Content-Security-Policy: frame-ancestors 'self' https://playertwo.plus https://*.playertwo.plus`. A browser that reads `frame-ancestors` skips `X-Frame-Options`; a `frame-ancestors` you send already has to be changed, not added to, and one in a `<meta>` tag does nothing.
+- **It’s a page of its own, over https.** It stays on the address you gave (with or without `www.`; an address that sends players on to another host links out), loads no script, frame or style over http, and doesn’t ask players to sign in before they see it.
+- **It sells nothing outside PlayerTwo.** Its page and scripts are read for shops once a day, as [the shop rule](https://playertwo.plus/developer-terms#shop) does for every game. A site that sells links out; nothing else happens to its page.
+
+PlayerTwo reads the page as it’s made, once an hour after that, and when you press **Check now** on your numbers page (20 an hour), as `PlayerTwo DB (+https://db.playertwo.plus)`. What changed shows within the hour: a site that stops allowing frames links out at that look, one that doesn’t answer is tried again a moment later first, and Play comes back by itself at the next good look. A site that turns the check away (403 or 429) stays as it was. Your numbers page says where it stands, and why.
+
+**What works there**: the player’s own frame, full screen, its graphics check, and its plays counted on your numbers page. With [the SDK](https://playertwo.plus/docs/sdk) on your page, a signed-in player’s name and picture, [who’s playing](https://playertwo.plus/docs/sdk/connect#identity), saves and presence work, from your site’s own address, with nothing to turn on. **What doesn’t**: anything set up in a studio, as a PlayerTwo DB page has none: trophies, leaderboards, rooms, server keys, in-game purchases, donations and ads. For a signed-out player, `PlayerTwo.init()` fails with `signed-out`, and your game plays on as it does on your site. For all of that, bring the game’s build to PlayerTwo.
 
 **The whole game, at no more than elsewhere.** The build here is the whole game, the one players get on its other stores, not a cut-down one; and a game also sold or given away elsewhere costs no more here than its regular price there (free there means free here). Put its other stores in its listing (**Where it plays**): a paid game priced above one is refused as it goes out, and one that is out gets a 24-hour notice, then comes down until it’s fixed ([the price rule](https://playertwo.plus/developer-terms#price), [listing a game](https://playertwo.plus/docs#dev-listing)).
 
@@ -190,6 +203,7 @@ Live: https://your-game.playertwo.cc/ (build 1.4.0)
 
 - `--site`, or `P2_SITE`: where to push. Leave it out: the tool asks PlayerTwo (playertwo.plus) and pushes to the address PlayerTwo says it is live at (`/api/v1/status` names it), so it keeps working if the address changes.
 - `--entry`: the page the game opens at, if it isn’t `index.html`.
+- `--force`: push even though the [check it does first](https://playertwo.plus/docs/hosting#check) found something that would break. `--ignore <ids>` leaves out just those finds.
 - `--version 1.4.0`: what the build is called, in your studio (“Live build 1.4.0”), its list of builds, its testers’ notice and the version email its players get. Up to 32 characters: letters, digits, dots, dashes, plus signs and spaces, starting with a letter or a digit (`1.4.0`, `2.0 beta`, `v1.3.2+hotfix`); anything else is refused before anything is sent (and by PlayerTwo, `422 bad-version`). Left out, the build is called by its number in the game’s builds: its first is 1, the next 2, and so on, every build counted once it is ready, never reused (builds from before versions were kept were numbered in the order they came). It needn’t be new or in order: it is a label. The same files pushed again with another version rename that build. Not with `--room`.
 - `--note "What changed"`: a few words on the build (up to 1,000 characters), shown with it in your studio. Add `--post` to put the note on the game’s Updates too, as a release post, once the build is live; its first line is the post’s title.
 - `--testers`: to the game’s testers first. Its players keep the build they have; you, your team and your testers play this one from its page, as a test, and each tester is told it’s up. Make it live from the list of its builds when it’s ready (or stop testing it). A newer one takes its place. For a game that is out; before its day, its testers play its build anyway. Its online play works for them too: matches as any build’s, and a world game’s [worlds](https://playertwo.plus/docs/sdk#rooms-worlds) as their own copy of each, kept apart from the players’.
@@ -197,6 +211,67 @@ Live: https://your-game.playertwo.cc/ (build 1.4.0)
 - The game must be on PlayerTwo first: submit it with a zip, then push. A game already played from its own site can be pushed too: the push makes it hosted here.
 
 **Its builds**, in your studio under **Where it plays**, list every build it has played that is still kept: each for 30 days after another took its place, and the last 20 always. Each says its version (“Build 1.4.0”, or “Build 12” by its number), who sent it (you, or which agent key), its size, how many files changed against the build before, its commit and note, and how many players are on it now. **Try it** opens a build in a tab of its own without making it live; **Make live** rolls back (or forward) to it, and players get it on their next page load; **Name it** gives it a version, or another one (a GitHub commit’s build comes in by its number; nobody is told). The one out to its testers says **Testers**, with **Make it live** and **Stop testing**. An upload can go to them first too (**To testers first**, as you save the page with a new zip), and so can a linked repository’s commits (**GitHub pushes go to testers first**). Your agent can do the same with its key: the MCP tools list_builds, make_build_live and name_build, or `GET`, `POST` and `PATCH` (`{ key, version }`) `/api/v1/agent/games/<slug>/web/builds`. A zip from the form takes a version in the field under it (named as the page saves), and an agent’s upload_web_build (`POST /api/v1/agent/builds`) takes `version` too, by the same rule.
+
+### Checking it first
+
+`node p2.mjs check dist` reads the folder a push would send, by the push’s own rules, and says what would go wrong on PlayerTwo, where, and how to fix it. It needs no agent key and no network, sends nothing and changes nothing. With no folder named it checks the one you are in, or the build in it when that is your project. Every push does it first by itself (since the tool’s 1.13.0).
+
+what it says
+
+```
+$ node p2.mjs check dist
+Checked ./dist: 214 files, 38.2 MB, in 0.6 s.
+
+  ERROR    index.html loads assets/main.js, which isn't in the build.
+           in index.html:12
+           PlayerTwo answers 404 for it, so what needs it doesn't work.
+           Build again, add the file, or correct its address.
+
+1 error, 0 warnings. Fix the errors before you push.
+```
+
+_What it finds_
+
+| Id | What | Level |
+| --- | --- | --- |
+| `no-page` | No index.html (or --entry page) at the top; it names the folder that looks like the build | Error |
+| `unbuilt` | The project given for its build: a page that loads .ts, .tsx or .jsx, or a template not filled in | Error |
+| `missing` | A file that a page, a style sheet, a module's import or a .gltf names isn't in the build | Error for a script, a style sheet or an import of the first page; else a warning |
+| `maybe-missing` | Names in the code that look like files and aren't there, all in one find | Warning |
+| `case` | A name whose capitals differ from its file's: fine on a Mac, a 404 here | Error; a warning in code |
+| `base` | Built for a site where the game sits in a folder (/my-game/assets/...): here it is at the top of its own address, so paths from / work only from there | Error |
+| `bare-import` | A package imported by its name with no import map | Error |
+| `insecure` | http:// or ws:// addresses the game loads | Error for a script or a style sheet of the first page; else a warning |
+| `localhost` | An address on your own computer or network, or a tunnel to it (left out when the file itself looks whether it is on localhost) | Error for a script or a style sheet of the first page; else a warning |
+| `file-address` | A file:// path | Error for a script or a style sheet of the first page; else a warning |
+| `too-many`, `too-big`, `file-too-big`, `bad-name` | Over the [limits](https://playertwo.plus/docs/hosting#limits), or a file name PlayerTwo can’t serve | Error |
+| `page-size` | A page over 10 MB | Warning; an error past 16 MB |
+| `private` | A .env file, a private key or a key store (named, never printed) | Error |
+| `keys` | A secret key, by [the same list](https://playertwo.plus/docs/hosting#keys) as PlayerTwo’s own check: its kind, file and line, never the key | Error; never stops a push |
+| `shop` | A payment service or a donation page outside PlayerTwo, by [the shop rule](https://playertwo.plus/developer-terms#shops)’s own list | Error; never stops a push |
+| `hosts` | [Outside hosts](https://playertwo.plus/docs/hosting#serving-hosts) to name in your studio: scripts from, connects to | Warning |
+| `service-worker` | It registers one: [off until you turn it on](https://playertwo.plus/docs/hosting#serving-sw) | Warning |
+| `isolation` | It uses [SharedArrayBuffer](https://playertwo.plus/docs/hosting#engines-sab): turn on Cross-origin isolation | Warning |
+| `camera`, `features` | The camera (turn it on in your listing), or what a game’s frame isn’t given: location, MIDI, USB and Bluetooth devices, the file picker, VR and AR | Warning |
+| `viewport` | No viewport tag in the first page | Warning |
+| `source-maps`, `extras` | Source maps; packages, sources and settings that don't belong in a build | Warning |
+| `heavy`, `models`, `pictures`, `sounds` | Over 50 MB, 3 MB of plain `.glb`, 5 MB of large `.png`, 2 MB of `.wav` | Warning |
+
+- **Before a push**, an error stops it with nothing sent. `--force` pushes anyway; `--ignore missing,viewport` leaves finds out by their ids (both commands take it). Warnings are a line each. A key or a payment link is said but never stops the push: PlayerTwo checks those itself once the build is there, and knows the ones it was told are fine. The weight is left to the push’s own [tips](https://playertwo.plus/docs/hosting#push-tips). A check that fails never holds a push, and before a push it reads for 20 seconds at most. `--room` and `--platform` pushes aren’t checked.
+- **Exit code**: 0 with no error, 1 with one, 2 when the folder can’t be read.
+- **What it reads**: pages, scripts, style sheets, JSON and other text, up to 32 MB a file, 512 MB and a minute in all (it says when it read only part). Pictures, sounds and wasm go by name and size, so a key or a payment service inside a Unity or Godot data file is found by PlayerTwo’s own check, not this one. Your room’s code (`room.js`, `room/`, `world.js`) isn’t read: it runs on PlayerTwo’s servers, not in the page. Addresses a game makes up as it runs aren’t seen.
+- **`--json`** answers for your agent, every find with its id, level, words and up to 20 places:
+
+--json
+
+```
+{ "ok": false, "folder": "/you/game/dist", "entry": "index.html", "files": 214, "bytes": 40055603,
+  "read": { "files": 9, "bytes": 2310442, "partial": false }, "ms": 604, "errors": 1, "warnings": 0,
+  "findings": [{ "id": "missing", "level": "error", "count": 1,
+                 "what": "index.html loads assets/main.js, which isn't in the build.",
+                 "why": "...", "fix": "...", "docs": "https://playertwo.plus/docs/hosting#check",
+                 "where": [{ "name": "assets/main.js", "file": "index.html", "line": 12, "col": 1 }] }] }
+```
 
 ### Tips in the answer
 
@@ -359,6 +434,8 @@ jobs:
         env: { P2_AGENT_KEY: ${{ secrets.P2_AGENT_KEY }} }   # an agent key from your studio, as a repository secret
 ```
 
+The push [checks the build first](https://playertwo.plus/docs/hosting#check), so an error in it fails the run with the file and line in its log, and nothing is sent. `--ignore <ids>` leaves out a find you know is fine; `--force` pushes whatever it finds.
+
 ### Releases as downloads
 
 A linked game can take its downloads from the repository’s releases too: tick **Its releases are its downloads**. Within ten minutes of a release being published (not a draft or a pre-release), its file for each system is brought into the game’s downloads as its full game, with the release’s tag as its version (`v1.2.0` becomes 1.2.0):
@@ -454,6 +531,7 @@ _A web build's limits_
 | A player's copy of localStorage, and of IndexedDB | 2 MB each |
 | A build read for secret keys | 512 MB a file unpacked; 3 GB and 3 minutes a build |
 | A build its owners can keep in a browser to play offline | 2 GB, 20,000 files |
+| A build's test run | 90 seconds, 1.5 GB of memory; run again 6 times a day a game |
 | Outside hosts a game names | 20 it loads scripts from, 20 it connects to, 800 characters in all |
 
 The submit form’s zip is opened in your browser, never sent whole: it is unpacked and sent as a push is, only the files PlayerTwo doesn’t hold yet (a file your other builds have is copied, not sent), each straight to PlayerTwo’s file store, and checked there once they have all arrived. Choose the same zip again after a stop and only what hadn’t arrived goes. Its index.html is at the top, or inside one folder that holds everything; folders such as `__MACOSX` and files such as `.DS_Store` are left out; a zip locked with a password, or packed other than the usual way (stored or deflate, what every computer’s own Compress makes), is refused. A build sent this way is kept for the game whose page names it once you save; one no game names within 7 days goes. Up to 20 such builds, and 25 GB of them, a day.

@@ -113,7 +113,7 @@ An empty Unity project is several megabytes before your game. So:
 - Textures: ASTC for phones, DXT for computers, or one crunched set. 1,024 is enough for most.
 - Sound: compressed, mono, 96 kbps. Never `.wav`.
 - Show a picture and a bar in the page itself. The engine's own bar starts late.
-- Run `node helpers/predeploy.mjs <folder>` from `playertwo-deploy`: it lists the biggest files.
+- Run `node p2.mjs check <folder>` (`playertwo-deploy`): it names the files that weigh most, and any sent uncompressed.
 
 ## 7. When it doesn't start
 

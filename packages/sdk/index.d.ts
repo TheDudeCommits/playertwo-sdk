@@ -86,6 +86,9 @@ export interface LocalOptions {
   /** p2.brought there: a made-up friend (true), or your own words for one. Left out, nobody brought the player. */
   brought?: boolean | { by?: { id?: string; handle?: string; name?: string }; via?: "clip" | "link"; clip?: string; at?: number; reward?: "waiting" | "sign-up" | "given" | "none" };
   params?: Record<string, string>;
+  /** The stand-in's leaderboards, each as your studio has it: one that isn't here, or a figure or a split a board doesn't
+      have, is refused as in a test session. With none, any board takes anything. */
+  boards?: { key: string; name?: string; order?: "high" | "low"; format?: "number" | "time" | "points"; stats?: (string | { key: string; name?: string; format?: "number" | "time" | "points" | "percent" })[]; tags?: { key: string; name?: string; values: (string | { key: string; name?: string })[] }[]; keep?: "best" | "runs" | "total"; runs?: number; runsBy?: "last" | "best" }[];
   /** The stand-in's feeds, by name: what p2.feeds.get answers there (unsigned: sig null). */
   feeds?: Record<string, { body?: Json } | { items: Json[] }>;
   /** The stand-in's calls with a secret, by name: what p2.calls.run answers there (unsigned), as { status, body }, or a
@@ -205,15 +208,39 @@ export interface Board {
   name: string;
   order: "high" | "low";
   format: string;
+  /** The figures it shows beside a score, up to 8, in their order. */
+  stats?: { key: string; name: string; format: "number" | "time" | "points" | "percent" }[];
+  /** What it is split by, up to 3, each with its values. */
+  tags?: { key: string; name: string; values: { key: string; name: string }[] }[];
+  /** What it keeps of a player: their best, their best and their past runs, or all their scores added up. */
+  keep?: "best" | "runs" | "total";
+  /** On a board that keeps runs: how many of each player's (1 to 50), their last or their best. */
+  runs?: number;
+  runsBy?: "last" | "best";
   [more: string]: unknown;
 }
+
+/** The figures shown beside a score, by their keys ({ kills: 31 }): whole numbers, a time in milliseconds; a percent from
+    0 to 999, one decimal kept. */
+export type ScoreStats = Record<string, number>;
+/** What a score is split by, by its splits' keys ({ mode: "duo", map: "docks" }). */
+export type ScoreTags = Record<string, string>;
 
 export interface Submitted {
   board: Board;
   value: number;
-  /** Only a player's best is kept. */
+  /** The player's best on the board now (their total, on a board that adds scores up). */
   best: number;
+  /** This score is their best (never on a board that adds scores up). */
   new: boolean;
+  /** The figures and splits the score was kept with. */
+  stats?: ScoreStats;
+  tags?: ScoreTags;
+  /** With `tags`: the player's best, and their place, among the scores with the same splits. */
+  view?: { best: number; new: boolean; previous: number | null; rank: number | null; total: number | null };
+  /** Figures or splits the board doesn't have ("stats.kils"), left out: the score still counts. In a test session they
+      are refused instead (unknown-stat, bad-stat, unknown-tag). */
+  dropped?: string[];
   previous: number | null;
   rank: number | null;
   total: number | null;
@@ -227,14 +254,31 @@ export interface BoardRow {
   value: number;
   at: number;
   player: { id: string; handle: string; name: string; picture: string | null };
+  /** The figures beside it, on a board that shows any, and its splits, on one that is split. */
+  stats?: ScoreStats;
+  tags?: ScoreTags;
   me?: boolean;
 }
 
 export interface BoardList {
   board: Board;
   rows: BoardRow[];
+  /** How many players are on the board, or in the view asked for. */
   total: number;
-  me: { rank: number; value: number } | null;
+  me: { rank: number; value: number; stats?: ScoreStats; tags?: ScoreTags } | null;
+  /** The view read, when `tags` were asked for: every rank is among its scores. */
+  tags?: ScoreTags;
+  dropped?: string[];
+}
+
+/** The player's own past runs on a board (p2.scores.runs): newest first, or best first where it keeps their best ones. */
+export interface BoardRuns {
+  board: Board;
+  /** `best`: the best of them. */
+  rows: { value: number; at: number; stats?: ScoreStats; tags?: ScoreTags; best?: true }[];
+  total: number;
+  tags?: ScoreTags;
+  dropped?: string[];
 }
 
 export interface SaveSlot {
@@ -538,6 +582,78 @@ export interface Creator {
   on(type: "start" | "stop", fn: () => void): () => void;
 }
 
+/** Where music comes from (p2.music). */
+export type MusicSource = "radio" | "songs" | "files" | "link" | "youtube";
+/** A station or a song, as a list answers it and p2.music.play takes it. */
+export interface MusicRow {
+  /** Its name for good: keep it, and play it another day. */
+  id: string;
+  source: MusicSource;
+  title: string;
+  /** Where the station is and what it plays, or the song's artist: show it beside the title. */
+  by: string;
+  /** The station's or the song's own page (https), or null: make the title a link to it. */
+  link: string | null;
+  /** A song's picture, 150 px (https). */
+  art?: string;
+  seconds?: number;
+}
+/** What is playing (p2.music.now). */
+export interface MusicNow {
+  /** "off" (nothing yet), "loading", "playing", "paused", "press" (the browser waits for a press) or "failed". */
+  state: "off" | "loading" | "playing" | "paused" | "press" | "failed";
+  playing: boolean;
+  /** For "files", "link" and "youtube" only the source is said: `id` is null and `title` a general word, as what the
+      player listens to of their own is theirs. */
+  item: { id: string | null; source: MusicSource; title: string; by: string; link: string | null } | null;
+  /** The player's level for music, 0 to 1, the same in every game. */
+  volume: number;
+  /** A live stream (radio, or a pasted link): it has no end, and goes on from now when it is played again. */
+  live: boolean;
+}
+/** A play that began, or why not: "press" (the browser wants a press on PlayerTwo's page first: p2.music.open() is one),
+    "nothing" (nothing was ever on), "unknown" (no such id or kind), "failed" (it doesn't answer), "held" (paused
+    meanwhile, or an ad or a recording holds it) or "off" (no music here). */
+export type MusicPlayed = { playing: true; now: MusicNow } | { playing: false; reason: "press" | "nothing" | "unknown" | "failed" | "held" | "off"; now: MusicNow };
+/** A list: 30 rows at most. */
+export type MusicList = { ok: true; items: MusicRow[] } | { ok: false; items: []; reason: "off" | "failed" };
+
+/** Music while the player plays (p2.music; docs: /docs/sdk#music): world radio (radio-browser.info), songs (Audius), the
+    player's own files and pasted links, and the YouTube links they bring. PlayerTwo's page plays it, outside
+    your game's frame: it carries on between levels and through a reload, and stops as the game closes. In PlayerTwo's
+    player on the web, and on localhost (a test tone); elsewhere available() is false. No call rejects. Streamers may get
+    claims for music: never start it by yourself. */
+export interface Music {
+  /** Whether there is music here: show your Music button only while it is. */
+  available(): Promise<boolean>;
+  /** PlayerTwo's own music panel over the game, from a press on your button. Resolves once it closes, or at once when it
+      didn't open: "off", "busy" (another of PlayerTwo's sheets is open) or "too-soon" (no press, within 10 s of the last). */
+  open(options?: { tab?: "radio" | "songs" | "files" | "youtube" }): Promise<{ ok: true; now: MusicNow } | { ok: false; reason: "off" | "busy" | "too-soon"; now: MusicNow }>;
+  now(): Promise<MusicNow>;
+  /** Plays a row or its id, the most listened to station of a kind ({ tag: "jazz" }), or what was on last. */
+  play(what?: string | { id: string } | { tag: string } | null): Promise<MusicPlayed>;
+  pause(): Promise<MusicNow>;
+  /** The next and the previous of the list it came from. */
+  next(): Promise<MusicPlayed>;
+  previous(): Promise<MusicPlayed>;
+  /** Stops it, and lets go of it. */
+  stop(): Promise<MusicNow>;
+  /** Reads the player's level (0 to 1), or sets it from your own slider. Answers the level now. */
+  volume(level?: number): Promise<number>;
+  /** Turns it down to `level` of that (0.3 at first) for `ms`, or until duck(1); 60 seconds at most. */
+  duck(level?: number, ms?: number): Promise<void>;
+  /** Stations by name (q), by kind (tag), or the most listened to. */
+  stations(options?: { q?: string; tag?: string }): Promise<MusicList>;
+  /** Songs by words. */
+  search(words: string): Promise<MusicList>;
+  /** The player's favourite stations and songs. */
+  favourites(): Promise<MusicList>;
+  /** Adds one to them, or takes it away (`on` false): whether it is one now. */
+  favourite(what: string | { id: string }, on?: boolean): Promise<boolean>;
+  /** What is playing, whenever it changes. Returns how to stop listening. */
+  on(type: "change", fn: (now: MusicNow) => void): () => void;
+}
+
 /** Donations to the game's developer (p2.donate; docs: /docs/sdk#donate), when its studio put them inside the game (its
     one place: the game or its PlayerTwo page). The entire donation, minus the transaction fees, goes to the studio; PlayerTwo takes
     nothing. A donation buys nothing in the game, and the game never learns of one. */
@@ -617,9 +733,13 @@ export interface Stats {
 }
 
 export interface Scores {
-  submit(board: string, value: number): Promise<Submitted>;
-  /** The top 10, or around the player, or their friends. */
-  list(board: string, options?: { around?: "top" | "me"; friends?: boolean; limit?: number }): Promise<BoardList>;
+  /** `stats`: the figures the board shows beside a score; `tags`: what it is split by. Both as its studio made them. */
+  submit(board: string, value: number, options?: { stats?: ScoreStats; tags?: Record<string, string | number> }): Promise<Submitted>;
+  /** The top 10, or around the player, or their friends; `tags`: only the scores with those splits. */
+  list(board: string, options?: { around?: "top" | "me"; friends?: boolean; limit?: number; tags?: Record<string, string | number> }): Promise<BoardList>;
+  /** The player's own past runs, on a board that keeps them (Keep: Past runs, in your studio): all it keeps, or `limit`.
+      On one that doesn't: none, and in a test session 409 no-runs. */
+  runs(board: string, options?: { limit?: number; tags?: Record<string, string | number> }): Promise<BoardRuns>;
   /** A "Beat my score" link from the player's best on the board, for your leaderboard screen to share (navigator.share
       or the clipboard, in the same press). A friend who beats it on that board: both are told. 409 no-score before the
       player has one, 409 test-score from a test session's, 403 guest, 404 unknown-board for a retired one. */
@@ -1444,6 +1564,8 @@ export interface P2 {
   donate: Donate;
   camera: Camera;
   creator: Creator;
+  /** Music while they play: radio, songs, their files, their YouTube. PlayerTwo's page plays it, not the game. */
+  music: Music;
   moments: Moments;
   clips: Clips;
   /** Ads PlayerTwo shows over the game when the game asks: rewarded ones and breaks. */

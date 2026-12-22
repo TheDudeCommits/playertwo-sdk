@@ -88,6 +88,10 @@ many times: one broken tab can send ten.
 A page that answers nothing for 8 seconds (20 while loading) is kept as a freeze, in `get_bug_reports` under `freezes`,
 with the file it was on.
 
+PlayerTwo tells the studio when far more players than usual hit an error or a freeze, or when a new error comes with a new
+build: by notification, push and email, and as the `errors` webhook for Discord or your own tools. `get_game_events`
+answers the latest as `alert`: what, on which build, and how many players. Look there first.
+
 After a release, look at the new build alone. An error whose `builds` has only the new one came with it. Go back first
 (`make_build_live`), then fix.
 

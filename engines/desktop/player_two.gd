@@ -93,13 +93,23 @@ func set_stat(key: String, value: int) -> Variant:
 func add_stat(key: String, by: int = 1) -> Variant:
 	return await bridge_call("stats.add", [key, by])
 
-func submit_score(board: String, value: int) -> Variant:
-	return await bridge_call("scores.submit", [board, value])
+## stats: the figures the board shows beside a score ({"kills": 31}); tags: what it is split by ({"mode": "duo"}).
+func submit_score(board: String, value: int, stats: Dictionary = {}, tags: Dictionary = {}) -> Variant:
+	if stats.is_empty() and tags.is_empty():
+		return await bridge_call("scores.submit", [board, value])
+	return await bridge_call("scores.submit", [board, value, {"stats": stats, "tags": tags}])
 
-func scores(board: String, around: String = "", friends: bool = false, limit: int = 10) -> Variant:
+## The player's own past runs, on a board that keeps them.
+func runs(board: String, limit: int = 50, tags: Dictionary = {}) -> Variant:
+	return await bridge_call("scores.runs", [board, {"limit": limit, "tags": tags}])
+
+## tags: one view of a split board ({"map": "docks"}).
+func scores(board: String, around: String = "", friends: bool = false, limit: int = 10, tags: Dictionary = {}) -> Variant:
 	var o := {"friends": friends, "limit": limit}
 	if not around.is_empty():
 		o["around"] = around
+	if not tags.is_empty():
+		o["tags"] = tags
 	return await bridge_call("scores.list", [board, o])
 
 func saves() -> Variant:
